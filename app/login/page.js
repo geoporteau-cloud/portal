@@ -14,12 +14,12 @@ function LoginForm() {
     window.location.href = next && next.startsWith(`/${role}`) ? next : `/${role}`;
   });
   return (
-    <form onSubmit={onSubmit} className="stack" style={{ gap: 14 }}>
+    <form onSubmit={onSubmit} className="flex flex-col gap-3.5">
       <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" required /></div>
       <div className="field"><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
       <p className="err" role="alert">{error}</p>
       <button className="btn" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
-      <div className="row" style={{ justifyContent: "space-between", fontSize: 13 }}>
+      <div className="flex flex-wrap items-center gap-2.5 justify-between text-[13px]">
         <Link href="/forgot">Forgot password?</Link>
         <Link href="/register">Create an account</Link>
       </div>
@@ -32,7 +32,7 @@ export default function Login() {
     <AuthPage>
       <div className="eyebrow">Welcome back</div>
       <h1>Log in to GIC</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Candidates, consultants and GIC staff all log in here.</p>
+      <p className="text-muted mt-0">Candidates, consultants and GIC staff all log in here.</p>
       <Suspense><LoginForm /></Suspense>
     </AuthPage>
   );

@@ -5,9 +5,9 @@ export default function LegalPage({ title, children }) {
     <>
       <header className="topbar"><Brand /></header>
       <main className="main">
-        <div className="page card" style={{ maxWidth: 760 }}>
-          <h1 style={{ marginBottom: 12 }}>{title}</h1>
-          <div className="notice" style={{ marginBottom: 16 }}>Draft wording, awaiting review and approval by GIC.</div>
+        <div className="page card max-w-190">
+          <h1 className="mb-3">{title}</h1>
+          <div className="notice mb-4">Draft wording, awaiting review and approval by GIC.</div>
           {children}
         </div>
       </main>

@@ -7,7 +7,7 @@ const pill = (s) => ({ Confirmed: "green", Completed: "blue", Cancelled: "red", 
 
 /* Shared by the candidate's "My sessions" and the consultant's queue. */
 export default function SessionsTable({ bookings, view, messagesHref, timeZone }) {
-  if (!bookings.length) return <p className="muted" style={{ margin: 0 }}>No sessions yet.</p>;
+  if (!bookings.length) return <p className="text-muted m-0">No sessions yet.</p>;
   const fmt = (d) =>
     timeZone
       ? new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(new Date(d))

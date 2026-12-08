@@ -19,13 +19,13 @@ export default function Library() {
   return (
     <>
       <div className="pagehead"><div><div className="eyebrow">Resource library</div><h1>Free to every registered member</h1><p>Country information links only to official government sources.</p></div></div>
-      <div className="grid g3">
+      <div className="grid gap-4 grid-cols-1 mob:grid-cols-2 desk:grid-cols-3">
         {SECTIONS.map((s) => (
           <div className="card" key={s.title}>
             <div className="eyebrow" style={{ color: s.color }}>{s.eyebrow}</div>
-            <h3 style={{ marginTop: 6 }}>{s.title}</h3>
+            <h3 className="mt-1.5">{s.title}</h3>
             <div>{s.items.map(([t, href]) => <a key={t} className="chip" href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{t}</a>)}</div>
-            {s.note && <div className="notice red" style={{ marginTop: 12, fontSize: 12 }}>GIC does not provide immigration advice. We link to official sources only and refer migration questions to registered practitioners.</div>}
+            {s.note && <div className="notice red mt-3 text-[12px]">GIC does not provide immigration advice. We link to official sources only and refer migration questions to registered practitioners.</div>}
           </div>
         ))}
       </div>

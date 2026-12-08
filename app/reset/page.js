@@ -16,7 +16,7 @@ function ResetForm() {
   });
   if (done) return <p className="notice green">Password changed. <Link href="/login">Log in</Link></p>;
   return (
-    <form onSubmit={onSubmit} className="stack" style={{ gap: 14, marginTop: 10 }}>
+    <form onSubmit={onSubmit} className="flex flex-col gap-3.5 mt-2.5">
       <div className="field"><label htmlFor="password">New password</label><input id="password" name="password" type="password" minLength={8} required /></div>
       <div className="field"><label htmlFor="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" minLength={8} required /></div>
       <p className="err" role="alert">{error}</p>

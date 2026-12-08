@@ -17,13 +17,13 @@ export default function Forgot() {
       {sent ? (
         <p className="notice green">If an account exists for that email, a reset link is on its way. It expires in 1 hour.</p>
       ) : (
-        <form onSubmit={onSubmit} className="stack" style={{ gap: 14, marginTop: 10 }}>
+        <form onSubmit={onSubmit} className="flex flex-col gap-3.5 mt-2.5">
           <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" required /></div>
           <p className="err" role="alert">{error}</p>
           <button className="btn" disabled={busy}>Send reset link</button>
         </form>
       )}
-      <p style={{ fontSize: 13 }}><Link href="/login">Back to log in</Link></p>
+      <p className="text-[13px]"><Link href="/login">Back to log in</Link></p>
     </AuthPage>
   );
 }

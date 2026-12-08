@@ -46,10 +46,10 @@ export default function Availability() {
   return (
     <>
       <div className="pagehead"><div><div className="eyebrow">Availability</div><h1>Your open slots</h1><p>Enter times in your own time zone ({tz}). Candidates see them in Pakistan time.</p></div></div>
-      <div className="grid gmain">
+      <div className="grid gap-4 grid-cols-1 mob:grid-cols-2 desk:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="card">
           <h3>Upcoming slots</h3>
-          {!data ? <p className="muted">Loading…</p> : data.slots.length === 0 ? <p className="muted" style={{ margin: 0 }}>No slots yet. Add some so candidates can book you.</p> : (
+          {!data ? <p className="text-muted">Loading…</p> : data.slots.length === 0 ? <p className="text-muted m-0">No slots yet. Add some so candidates can book you.</p> : (
             <div className="tablewrap"><table className="table">
               <thead><tr><th>Your time</th><th>Pakistan time</th><th>Length</th><th>Status</th><th></th></tr></thead>
               <tbody>{data.slots.map((s) => (
@@ -64,8 +64,8 @@ export default function Availability() {
             </table></div>
           )}
         </div>
-        <form className="card stack" style={{ gap: 12 }} onSubmit={add}>
-          <h3 style={{ margin: 0 }}>Add a slot</h3>
+        <form className="card flex flex-col gap-3" onSubmit={add}>
+          <h3 className="m-0">Add a slot</h3>
           <div className="field"><label htmlFor="d">Date</label><input id="d" type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
           <div className="field"><label htmlFor="t">Start time</label><input id="t" type="time" required value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></div>
           <div className="field"><label htmlFor="m">Length</label><select id="m" value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })}><option value="60">60 minutes</option><option value="30">30 minutes</option></select></div>

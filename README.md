@@ -1,6 +1,6 @@
 # GIC Platform — Phase 1 (Core platform)
 
-Geoporte International Connect. Next.js 15 (App Router) + MongoDB (Mongoose), JavaScript.
+Geoporte International Connect. Next.js 15 (App Router) + MongoDB (Mongoose), Tailwind CSS v4, JavaScript.
 The design follows the approved prototype (`GIC_Platform_Prototype.html`).
 
 ## What Phase 1 includes

@@ -20,7 +20,7 @@ export default function ConsultantProfilePage() {
       setFees(p ? { fee60: p.fee60, fee30: p.fee30 } : null);
     });
   }, []);
-  if (!form) return <p className="muted">Loading…</p>;
+  if (!form) return <p className="text-muted">Loading…</p>;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   async function save(e) {
@@ -32,10 +32,10 @@ export default function ConsultantProfilePage() {
   return (
     <>
       <div className="pagehead"><div><div className="eyebrow">My profile</div><h1>How candidates see you</h1></div></div>
-      <form className="card" onSubmit={save} style={{ maxWidth: 820 }}>
-        <div className="grid g2">
+      <form className="card max-w-205" onSubmit={save}>
+        <div className="grid gap-4 grid-cols-1 mob:grid-cols-2">
           <div className="field"><label htmlFor="n">Full name</label><input id="n" value={form.name} onChange={set("name")} required /></div>
-          <div className="grid g2" style={{ gap: 12 }}>
+          <div className="grid grid-cols-1 mob:grid-cols-2 gap-3">
             <div className="field"><label htmlFor="ti">Title</label><input id="ti" value={form.title} onChange={set("title")} placeholder="Dr" /></div>
             <div className="field"><label htmlFor="cr">Credential</label><input id="cr" value={form.credential} onChange={set("credential")} placeholder="CPEng" /></div>
           </div>
@@ -46,8 +46,8 @@ export default function ConsultantProfilePage() {
           <div className="field"><label htmlFor="y">Years of experience</label><input id="y" type="number" min="0" max="60" value={form.years} onChange={set("years")} /></div>
           <div className="field"><label>Session fees (set by GIC)</label><input value={fees ? `USD ${fees.fee60} / 60 min · USD ${fees.fee30} / 30 min` : "Set when GIC approves you"} disabled /></div>
         </div>
-        <div className="field" style={{ marginTop: 16 }}><label htmlFor="b">Short bio</label><textarea id="b" rows={4} maxLength={1500} value={form.bio} onChange={set("bio")} /></div>
-        <div className="row" style={{ justifyContent: "flex-end", marginTop: 14 }}>
+        <div className="field mt-4"><label htmlFor="b">Short bio</label><textarea id="b" rows={4} maxLength={1500} value={form.bio} onChange={set("bio")} /></div>
+        <div className="flex flex-wrap items-center gap-2.5 justify-end mt-3.5">
           {msg.err && <p className="err">{msg.err}</p>}
           {msg.ok && <p className="ok">{msg.ok}</p>}
           <button className="btn">Save profile</button>

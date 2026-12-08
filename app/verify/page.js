@@ -16,7 +16,7 @@ function Verify() {
       .then(() => setState("done"))
       .catch((e) => { setState("error"); setMsg(e.message); });
   }, [token]);
-  if (state === "working") return <p className="muted">Verifying…</p>;
+  if (state === "working") return <p className="text-muted">Verifying…</p>;
   if (state === "done") return <p className="notice green">Your email is verified. <Link href="/login">Continue</Link></p>;
   return <p className="notice red">{msg || "This link is missing its token."}</p>;
 }

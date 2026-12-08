@@ -40,8 +40,8 @@ export default function Find() {
   return (
     <>
       <div className="pagehead"><div><div className="eyebrow">Find a consultant</div><h1>Practising experts in your target country</h1><p>Shortlisted by discipline and country. Fee and availability shown before you book.</p></div></div>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="grid g4">
+      <div className="card mb-4">
+        <div className="grid gap-4 grid-cols-1 mob:grid-cols-2 desk:grid-cols-4">
           <div className="field"><label htmlFor="c">Country</label><select id="c" value={f.country} onChange={set("country")}><option>All countries</option>{COUNTRIES.map((x) => <option key={x}>{x}</option>)}</select></div>
           <div className="field"><label htmlFor="d">Discipline</label><select id="d" value={f.discipline} onChange={set("discipline")}>{DISC.map((x) => <option key={x}>{x}</option>)}</select></div>
           <div className="field"><label htmlFor="m">Session</label><select id="m" value={f.minutes} onChange={set("minutes")}><option value="60">60 min</option><option value="30">30 min</option></select></div>
@@ -49,13 +49,13 @@ export default function Find() {
         </div>
       </div>
       <div className="card">
-        {list === null ? <p className="muted">Loading…</p> : list.length === 0 ? <p className="muted" style={{ margin: 0 }}>No consultants with open slots match these filters. Try another country or a longer period.</p> : list.map((c, i) => (
+        {list === null ? <p className="text-muted">Loading…</p> : list.length === 0 ? <p className="text-muted m-0">No consultants with open slots match these filters. Try another country or a longer period.</p> : list.map((c, i) => (
           <div className="ccard" key={c.id}>
             <div className={`avatar ${["", "t", "b", "g"][i % 4]}`}>{initials(c.name)}</div>
             <div>
               <div className="nm">{c.title ? c.title + " " : ""}{c.name}</div>
               <div className="meta">{[c.credential, c.city, c.discipline, c.years ? `${c.years} yrs` : null, c.rating ? `${c.rating} ★` : null].filter(Boolean).join(" · ")}</div>
-              {c.bio && <div className="meta" style={{ marginTop: 4 }}>{c.bio}</div>}
+              {c.bio && <div className="meta mt-1">{c.bio}</div>}
             </div>
             <div className="fee">
               <b className="num">USD {c.fee}</b>{c.minutes} min · times in PKT
@@ -74,13 +74,13 @@ export default function Find() {
           <div className="box">
             <div className="eyebrow">Book a session</div>
             <h3 id="mt">{pick.c.name} · {pick.c.city}</h3>
-            <p className="muted" style={{ margin: "0 0 12px" }}>
+            <p className="text-muted mt-0 mb-3 mx-0">
               {pick.c.minutes}-minute assessment · USD {pick.c.fee}<br />
               {pkTime(pick.slot.start, { dateStyle: "full", timeStyle: "short" })} PKT ({zoneTime(pick.slot.start, pick.c.timeZone)} consultant time)
             </p>
-            <div className="notice" style={{ marginBottom: 12, fontSize: 12 }}>Both of you receive the AI profile pack 48 hours before. Your band and development plan are released within 72 hours after the session.</div>
+            <div className="notice mb-3 text-[12px]">Both of you receive the AI profile pack 48 hours before. Your band and development plan are released within 72 hours after the session.</div>
             {err && <p className="err">{err}</p>}
-            <div className="row" style={{ justifyContent: "flex-end" }}>
+            <div className="flex flex-wrap items-center gap-2.5 justify-end">
               <button className="btn ghost" onClick={() => setPick(null)} disabled={busy}>Cancel</button>
               <button className="btn gold" onClick={confirm} disabled={busy}>{busy ? "Booking…" : `Confirm booking · USD ${pick.c.fee}`}</button>
             </div>

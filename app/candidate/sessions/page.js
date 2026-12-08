@@ -12,8 +12,8 @@ function Sessions() {
   return (
     <>
       <div className="pagehead"><div><div className="eyebrow">My sessions</div><h1>Consultations</h1><p>Times are shown in Pakistan time.</p></div></div>
-      {booked && <div className="notice green" style={{ marginBottom: 16 }}>Booked. A confirmation is in your messages and your email.</div>}
-      <div className="card">{list ? <SessionsTable bookings={list} view="candidate" messagesHref="/candidate/messages" /> : <p className="muted">Loading…</p>}</div>
+      {booked && <div className="notice green mb-4">Booked. A confirmation is in your messages and your email.</div>}
+      <div className="card">{list ? <SessionsTable bookings={list} view="candidate" messagesHref="/candidate/messages" /> : <p className="text-muted">Loading…</p>}</div>
     </>
   );
 }

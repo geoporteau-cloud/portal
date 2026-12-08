@@ -95,7 +95,7 @@ export default function AppShell({ role, children }) {
 function VerifyBanner() {
   const [sent, setSent] = useState(false);
   return (
-    <div className="notice" style={{ maxWidth: 1180, margin: "0 auto 16px" }}>
+    <div className="notice max-w-295 mt-0 mb-4 mx-auto">
       Please verify your email address. Check your inbox for the link.{" "}
       {sent ? <b>Sent again.</b> : <a href="#" onClick={(e) => { e.preventDefault(); api("/api/auth/verify", { method: "PUT" }).then(() => setSent(true)); }}>Resend email</a>}
     </div>
