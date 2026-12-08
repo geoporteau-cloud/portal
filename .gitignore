@@ -6,3 +6,4 @@ out
 storage/
 *.log
 .DS_Store
+backups/

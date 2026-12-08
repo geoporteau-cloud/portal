@@ -162,7 +162,7 @@ a.chip:hover{color:var(--ink)}
   .scores{grid-template-columns:150px minmax(0,1fr)}
 }
 @media (max-width:620px){
-  .g2,.g3,.g4,.gmain,.bands{grid-template-columns:1fr}
+  .g2,.g3,.g4,.gmain,.bands{grid-template-columns:minmax(0,1fr)}
   .journey{grid-template-columns:repeat(2,minmax(0,1fr))}
   .scores{grid-template-columns:1fr;justify-items:center}
   .ccard{grid-template-columns:46px minmax(0,1fr)}
@@ -170,3 +170,9 @@ a.chip:hover{color:var(--ink)}
   .slots{justify-content:flex-start}
 }
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* Readability fixes: gold badge on the navy top bar; navy buttons were invisible on dark panels. */
+.topbar .pill.gold{color:var(--gold)}
+@media (prefers-color-scheme: dark){
+  .btn:not(.ghost):not(.gold):not(.danger),.mobile-nav a[aria-current="page"]{background:var(--navy2);border-color:var(--blue)}
+}

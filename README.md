@@ -73,6 +73,15 @@ scripts/seed.mjs
 middleware.js    role guard
 ```
 
+## Backups
+
+```bash
+npm run backup                          # database + uploads -> backups/<timestamp>/
+npm run restore -- backups/<timestamp>  # fills empty collections only
+```
+
+Schedule `npm run backup` daily (cron or cPanel "Cron Jobs") and copy the folder off the server.
+
 ## Things to replace with the client's material
 - `lib/options.js` — final discipline, country and experience lists
 - `app/terms`, `app/privacy` — final legal text (currently placeholders)

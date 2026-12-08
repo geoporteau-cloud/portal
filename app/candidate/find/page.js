@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, pkTime, zoneTime, initials } from "@/lib/client";
-import { COUNTRIES } from "@/lib/options";
+import { COUNTRIES, DISCIPLINES } from "@/lib/options";
 
-const DISC = ["Any", "Civil", "Structural", "Geotechnical", "Transport", "Software"];
+const DISC = ["Any", ...DISCIPLINES];
 
 export default function Find() {
   const router = useRouter();

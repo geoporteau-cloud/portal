@@ -7,7 +7,7 @@ export default function LegalPage({ title, children }) {
       <main className="main">
         <div className="page card" style={{ maxWidth: 760 }}>
           <h1 style={{ marginBottom: 12 }}>{title}</h1>
-          <div className="notice" style={{ marginBottom: 16 }}>Placeholder text. Replace with the final wording supplied by GIC.</div>
+          <div className="notice" style={{ marginBottom: 16 }}>Draft wording, awaiting review and approval by GIC.</div>
           {children}
         </div>
       </main>
