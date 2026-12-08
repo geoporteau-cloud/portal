@@ -1,0 +1,51 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/client";
+import SessionsTable from "@/components/SessionsTable";
+
+export default function Queue() {
+  const [list, setList] = useState(null);
+  const [p, setP] = useState(null);
+  useEffect(() => {
+    api("/api/bookings").then((d) => setList(d.bookings));
+    api("/api/consultant/profile").then(setP);
+  }, []);
+
+  const now = new Date();
+  const upcoming = (list || []).filter((b) => new Date(b.start) > now && b.status !== "Cancelled");
+  const week = upcoming.filter((b) => new Date(b.start) - now < 7 * 86400000).length;
+  const prof = p?.profile;
+  const statusPill = { Calibrated: "green", Watch: "amber", Recalibrate: "amber", Verifying: "blue" }[prof?.status] || "";
+
+  return (
+    <>
+      <div className="pagehead">
+        <div>
+          <div className="eyebrow">Consultant console</div>
+          <h1>{prof?.title ? prof.title + " " : ""}{p?.user?.name || "…"}{prof?.credential ? `, ${prof.credential}` : ""}</h1>
+          <p>{[prof?.city, prof?.discipline].filter(Boolean).join(" · ")}</p>
+        </div>
+        <div className="row">
+          {prof?.status && <span className={`pill ${statusPill}`}>{prof.status}</span>}
+          {prof?.rating && <span className="pill">{prof.rating} ★ · {prof.sessions} sessions</span>}
+        </div>
+      </div>
+      {p && !prof && <div className="notice" style={{ marginBottom: 16 }}>Your profile isn't set up yet. <Link href="/consultant/profile">Complete it</Link> so candidates can find you.</div>}
+      <div className="grid g3" style={{ marginBottom: 16 }}>
+        <div className="card kpi"><span className="v num">{week}</span><span className="l">Sessions in the next 7 days</span></div>
+        <div className="card kpi teal"><span className="v num">{upcoming.length}</span><span className="l">Upcoming sessions</span></div>
+        <div className="card kpi gold"><span className="v num">{(list || []).filter((b) => b.status === "Completed").length}</span><span className="l">Completed</span></div>
+      </div>
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+          <h3 style={{ margin: 0 }}>Upcoming sessions</h3>
+          <Link className="btn ghost sm" href="/consultant/availability">Manage availability</Link>
+        </div>
+        {list ? <SessionsTable bookings={upcoming} view="consultant" messagesHref="/consultant/messages" timeZone={prof?.timeZone} /> : <p className="muted">Loading…</p>}
+        <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>The live session and scorecard open here in Phase 2.</p>
+      </div>
+    </>
+  );
+}
