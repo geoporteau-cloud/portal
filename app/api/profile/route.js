@@ -24,7 +24,8 @@ export const GET = route(async () => {
   const { session, error } = await requireRole("candidate");
   if (error) return error;
   const user = await User.findById(session.id).select("name email memberId").lean();
-  const profile = await CandidateProfile.findOne({ user: session.id }).lean();
+  // adminNote is GIC's private note and must never reach the candidate.
+  const profile = await CandidateProfile.findOne({ user: session.id }).select("-adminNote").lean();
   const docs = await Doc.find({ user: session.id }).select("label").lean();
   return Response.json({ user, profile, completeness: completeness(user, profile, docs) });
 });

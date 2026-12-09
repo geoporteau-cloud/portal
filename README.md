@@ -1,4 +1,4 @@
-# GIC Platform — Phase 1 (Core platform) and Phase 2 (AI assessment and training)
+# GIC Platform — Phases 1 to 3 (Core platform, AI assessment and training, Admin console)
 
 Geoporte International Connect. Next.js 15 (App Router) + MongoDB (Mongoose), Tailwind CSS v4, JavaScript.
 The design follows the approved prototype (`GIC_Platform_Prototype.html`).
@@ -49,6 +49,26 @@ All AI calls go through `lib/ai.js`; prompts and rubrics are in `lib/engine.js`;
 - The AI cannot assess communication/presence or professional readiness from documents, so those two domains are scored by the consultant only.
 - Rate limits are in memory (single Node server). Per-document, per-week and per-month attempt limits are stored in the database.
 - Not in Phase 2: payment (still none), full admin console (Phase 3), consultant calibration and ongoing score.
+
+## Phase 3: Admin console
+
+All pages are under `/admin` and every API checks the admin role again.
+
+| Page | What works |
+|---|---|
+| Overview | Queues needing attention (flagged documents, entries to verify, eligible candidates, placements in progress), candidate journey funnel, band counts, recent admin activity |
+| Members | Search and filter by discipline, country, stage, band; paging (25 per page); CSV export. Member page shows scores by domain, profile, documents with AI flags, sessions, assessment and plan status, internships; admin can add a private note and set integrity |
+| Review queue | (Phase 2) flagged documents, academic verification, integrity |
+| Consultant panel | Add a consultant (they get an email link, valid 7 days, to set a password), set status (Verifying, Calibrated, Watch, Recalibrate), listing and fees, resend invite. Shows each consultant's average gap versus the AI score and suggests a review when it stays above 12 points over at least 3 candidates. A Verifying consultant can't be listed |
+| Institutes | Partner universities, training institutes and employers: contacts, disciplines, active flag, placement counts. An institute with placements can only be deactivated |
+| Internship pipeline | Stages: Shortlisted, Referred, Interviewing, Offer, Placed, Not placed, with history and private notes. Candidate is messaged at each stage after Shortlisted. CSV export |
+| Reports | Funnel, averages by domain, breakdown by discipline and country, sessions booked per week, pipeline by stage, AI usage by feature (tokens, calls, optional cost estimate), admin activity log |
+
+**Internship eligibility.** A candidate can be put forward only if the verified score is at least 50 (`ELIGIBLE_MIN_SCORE`), integrity is Clear, and the candidate agreed (dashboard button) to share their profile with partner institutes. The candidate can withdraw agreement at any time; this stops new referrals.
+
+**AI cost report.** Every AI call logs its token use. To show an estimated cost, set `AI_PRICE_IN_PER_MTOK` and `AI_PRICE_OUT_PER_MTOK` (USD per million tokens for the model you use). The real bill is on the Anthropic console.
+
+**Notes.** Private GIC notes (`adminNote`) are never returned by candidate APIs. CSV exports guard against spreadsheet formula injection, and every export and admin change is written to the activity log. Not built: suspending or deleting accounts (needs session invalidation), a separate admin-user manager (admins are created with `npm run seed` or in the database).
 
 ## Run it locally
 

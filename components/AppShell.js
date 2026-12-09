@@ -28,8 +28,15 @@ const NAV = {
   ],
   admin: [
     ["grp", "Programme"],
-    ["/admin", "Members"],
+    ["/admin", "Overview"],
+    ["/admin/members", "Members"],
     ["/admin/review", "Review queue"],
+    ["grp", "Network"],
+    ["/admin/consultants", "Consultant panel"],
+    ["/admin/institutes", "Institutes"],
+    ["/admin/internships", "Internship pipeline"],
+    ["grp", "Insight"],
+    ["/admin/reports", "Reports"],
   ],
 };
 const LABEL = { candidate: "Member", consultant: "Consultant", admin: "GIC Admin" };

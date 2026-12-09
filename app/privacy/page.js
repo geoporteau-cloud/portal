@@ -30,6 +30,11 @@ export default function Privacy() {
         <li>With your consent, your documents, CV, writing and test answers are sent to Claude, an AI service provided by Anthropic, to produce your assessment scores, document checks and development plan.</li>
         <li>AI output is an input to a human process. Documents the AI flags are reviewed by GIC staff, and your final score is released only after a consultant session. You can ask GIC to review any result.</li>
       </ul>
+      <h3>Internship placement</h3>
+      <ul>
+        <li>If your verified score qualifies, you can choose to let GIC share your name, discipline, academic summary and verified score with partner universities, training institutes and employers for internship placement. We share nothing without your agreement, and you can withdraw it at any time on your dashboard. Withdrawing stops new referrals; it does not recall information already shared.</li>
+        <li>GIC staff keep private notes about members for programme administration. Administrative actions are recorded in an activity log.</li>
+      </ul>
       <h3>Cookies</h3>
       <ul>
         <li>We use one essential cookie to keep you logged in. It expires after 7 days. We do not use advertising cookies.</li>

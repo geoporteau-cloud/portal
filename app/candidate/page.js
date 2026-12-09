@@ -23,6 +23,9 @@ export default function Dashboard() {
   const [bookings, setBookings] = useState([]);
   const [recs, setRecs] = useState([]);
   const [as, setAs] = useState(null);
+  const [pl, setPl] = useState(null);
+
+  const loadPl = () => api("/api/placement").then(setPl).catch(() => {});
 
   useEffect(() => {
     api("/api/profile").then((d) => {
@@ -32,6 +35,7 @@ export default function Dashboard() {
     });
     api("/api/bookings").then((d) => setBookings(d.bookings)).catch(() => {});
     api("/api/assessment").then(setAs).catch(() => {});
+    loadPl();
   }, []);
 
   if (!data) return <p className="text-muted">Loading…</p>;
@@ -51,7 +55,7 @@ export default function Dashboard() {
     ["Consultation", consultant != null ? "Completed" : upcoming ? pkTime(upcoming.start, { day: "numeric", month: "short" }) + " · booked" : "Not booked", consultant != null ? "done" : upcoming || raw != null ? "now" : "lock"],
     ["Verified score", verified != null ? `${verified} / 100` : "Pending", verified != null ? "done" : "lock"],
     ["Development plan", as?.plan ? (as.plan.provisional ? "Provisional" : "Ready") : "Not built", as?.plan && !as.plan.provisional ? "done" : raw != null ? "now" : "lock"],
-    ["Deployment", "Locked", "lock"],
+    ["Deployment", pl?.placements.some((x) => x.stage === "Placed") ? "Placed" : pl?.placements.length ? "In progress" : pl?.qualifies ? "Open to you" : "Locked", pl?.placements.some((x) => x.stage === "Placed") ? "done" : pl?.placements.length || pl?.qualifies ? "now" : "lock"],
   ];
 
   return (
@@ -132,6 +136,7 @@ export default function Dashboard() {
               )}
               <Link className="btn ghost sm mt-2.5" href={upcoming ? "/candidate/sessions" : "/candidate/find"}>{upcoming ? "My sessions" : "See full panel"}</Link>
             </div>
+            {pl && (pl.qualifies || pl.placements.length > 0) && <Internship pl={pl} reload={loadPl} />}
             <div className="card navy">
               <div className="eyebrow">Where you stand</div>
               <div className="bands mt-2.5">
@@ -145,5 +150,32 @@ export default function Dashboard() {
         </div>
       </div>
     </>
+  );
+}
+
+const stagePill = { Referred: "blue", Interviewing: "blue", Offer: "amber", Placed: "green", "Not placed": "red" };
+
+/* Internship status, and the candidate's choice about sharing their profile with partner institutes. */
+function Internship({ pl, reload }) {
+  const [busy, setBusy] = useState(false);
+  async function consent(agree) {
+    setBusy(true);
+    try { await api("/api/placement/consent", { method: "POST", body: { agree } }); await reload(); } finally { setBusy(false); }
+  }
+  return (
+    <div className="card">
+      <h3>Internships</h3>
+      {pl.placements.map((p) => (
+        <div className="ccard" key={p.id}>
+          <div className="avatar g">{p.institute[0]}</div>
+          <div><div className="nm">{p.institute}</div><div className="meta">{[p.role, p.place].filter(Boolean).join(" · ")}</div></div>
+          <span className={`pill ${stagePill[p.stage] || ""}`}>{p.stage}</span>
+        </div>
+      ))}
+      {pl.qualifies && !pl.consent && <p className="text-[13px] mt-0">Your verified score qualifies you for GIC's internship programme. If you agree, GIC may share your profile and verified score with partner institutes.</p>}
+      {pl.qualifies && (pl.consent
+        ? <p className="text-muted text-[12px] mb-0">You agreed to share your profile with partner institutes. <a href="#" onClick={(e) => { e.preventDefault(); consent(false); }}>Withdraw</a></p>
+        : <button className="btn sm" disabled={busy} onClick={() => consent(true)}>I agree: share my profile</button>)}
+    </div>
   );
 }
