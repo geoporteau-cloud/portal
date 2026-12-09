@@ -15,6 +15,9 @@ export default function Queue() {
 
   const now = new Date();
   const upcoming = (list || []).filter((b) => new Date(b.start) > now && b.status !== "Cancelled");
+  // Sessions that have started and still need a scorecard, then the finished ones.
+  const toScore = (list || []).filter((b) => new Date(b.start) <= now && b.status === "Confirmed");
+  const finished = (list || []).filter((b) => b.status === "Completed").reverse();
   const week = upcoming.filter((b) => new Date(b.start) - now < 7 * 86400000).length;
   const prof = p?.profile;
   const statusPill = { Calibrated: "green", Watch: "amber", Recalibrate: "amber", Verifying: "blue" }[prof?.status] || "";
@@ -44,8 +47,19 @@ export default function Queue() {
           <Link className="btn ghost sm" href="/consultant/availability">Manage availability</Link>
         </div>
         {list ? <SessionsTable bookings={upcoming} view="consultant" messagesHref="/consultant/messages" timeZone={prof?.timeZone} /> : <p className="text-muted">Loading…</p>}
-        <p className="text-muted text-[12px] mt-2.5 mb-0 mx-0">The live session and scorecard open here in Phase 2.</p>
       </div>
+      {toScore.length > 0 && (
+        <div className="card mt-4">
+          <h3>Waiting for your scorecard</h3>
+          <SessionsTable bookings={toScore} view="consultant" messagesHref="/consultant/messages" timeZone={prof?.timeZone} />
+        </div>
+      )}
+      {finished.length > 0 && (
+        <div className="card mt-4">
+          <h3>Completed sessions</h3>
+          <SessionsTable bookings={finished} view="consultant" messagesHref="/consultant/messages" timeZone={prof?.timeZone} />
+        </div>
+      )}
     </>
   );
 }

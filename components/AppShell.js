@@ -11,9 +11,11 @@ const NAV = {
     ["grp", "Member"],
     ["/candidate", "Dashboard"],
     ["/candidate/profile", "My profile"],
+    ["/candidate/assessment", "AI assessment"],
     ["/candidate/find", "Find a consultant"],
     ["/candidate/sessions", "My sessions"],
     ["grp", "Learn"],
+    ["/candidate/plan", "Training plan"],
     ["/candidate/library", "Resource library"],
     ["/candidate/messages", "Messages"],
   ],
@@ -27,6 +29,7 @@ const NAV = {
   admin: [
     ["grp", "Programme"],
     ["/admin", "Members"],
+    ["/admin/review", "Review queue"],
   ],
 };
 const LABEL = { candidate: "Member", consultant: "Consultant", admin: "GIC Admin" };

@@ -4,14 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, pkTime, initials } from "@/lib/client";
 
-const DOMAINS = [
-  ["Technical & domain competency", 30],
-  ["English language proficiency", 15],
-  ["Communication, confidence & presence", 15],
-  ["Experience & project exposure", 15],
-  ["Academic & professional credentials", 15],
-  ["Professional readiness & adaptability", 10],
-];
 
 function Donut({ value }) {
   const r = 58, C = 2 * Math.PI * r, v = value ?? 0;
@@ -30,6 +22,7 @@ export default function Dashboard() {
   const [data, setData] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [recs, setRecs] = useState([]);
+  const [as, setAs] = useState(null);
 
   useEffect(() => {
     api("/api/profile").then((d) => {
@@ -38,22 +31,26 @@ export default function Dashboard() {
       api("/api/consultants?" + q).then((r) => setRecs(r.consultants.slice(0, 3))).catch(() => {});
     });
     api("/api/bookings").then((d) => setBookings(d.bookings)).catch(() => {});
+    api("/api/assessment").then(setAs).catch(() => {});
   }, []);
 
   if (!data) return <p className="text-muted">Loading…</p>;
   const { user, profile, completeness } = data;
   const upcoming = bookings.find((b) => b.status === "Confirmed" && new Date(b.start) > new Date());
-  const raw = profile?.rawScore ?? null;
+  const raw = as?.scores.raw ?? profile?.rawScore ?? null;
+  const verified = as?.scores.verified ?? null;
+  const consultant = as?.scores.consultant ?? null;
+  const aiDone = as ? as.domains.filter((x) => x.ai && x.score != null).length : 0;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", hour: "numeric", hour12: false }).format(new Date()));
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   const steps = [
     ["Register", "Account created", "done"],
     ["Build profile", `${completeness}% complete`, completeness >= 100 ? "done" : "now"],
-    ["AI assessment", raw != null ? `Raw ${raw} / 100` : "Opens soon", raw != null ? "done" : completeness >= 100 ? "now" : "lock"],
-    ["Consultation", upcoming ? pkTime(upcoming.start, { day: "numeric", month: "short" }) + " · booked" : "Not booked", upcoming ? "now" : "lock"],
-    ["Verified score", "Pending", "lock"],
-    ["Development plan", "Pending", "lock"],
+    ["AI assessment", raw != null ? `AI score ${raw} / 100` : `${aiDone} of 4 steps`, raw != null ? "done" : "now"],
+    ["Consultation", consultant != null ? "Completed" : upcoming ? pkTime(upcoming.start, { day: "numeric", month: "short" }) + " · booked" : "Not booked", consultant != null ? "done" : upcoming || raw != null ? "now" : "lock"],
+    ["Verified score", verified != null ? `${verified} / 100` : "Pending", verified != null ? "done" : "lock"],
+    ["Development plan", as?.plan ? (as.plan.provisional ? "Provisional" : "Ready") : "Not built", as?.plan && !as.plan.provisional ? "done" : raw != null ? "now" : "lock"],
     ["Deployment", "Locked", "lock"],
   ];
 
@@ -66,7 +63,7 @@ export default function Dashboard() {
           <p>{user.memberId} · {profile?.discipline || "Discipline not set"} · Target country: {profile?.targetCountry || "not set"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="pill gold">{raw != null ? "Raw score · unverified" : "Not yet assessed"}</span>
+          <span className="pill gold">{verified != null ? "Verified" : raw != null ? "AI score · unverified" : "Not yet assessed"}</span>
           <Link className="btn" href="/candidate/find">Book a consultant</Link>
         </div>
       </div>
@@ -86,12 +83,14 @@ export default function Dashboard() {
           </div>
         )}
 
+        {raw == null && completeness >= 60 && <div className="notice">Your AI assessment is open: {aiDone} of 4 steps done. <Link href="/candidate/assessment">Continue the assessment</Link></div>}
+
         <div className="card">
           <h3>Your GIC Competency Index</h3>
           <div className="scores">
             <Donut value={raw} />
             <div className="stile"><div className="t">Raw score</div><div className="v num">{raw ?? "Pending"}</div><div className="s">AI engine · 40% weighting</div></div>
-            <div className="stile"><div className="t">Verified score</div><div className="v num">Pending</div><div className="s">Released within 72 h of your consultation</div></div>
+            <div className="stile"><div className="t">Verified score</div><div className="v num">{verified ?? "Pending"}</div><div className="s">{verified != null ? `${as.band} band · consultant ${consultant} / 100` : "Released once your consultant submits your scorecard"}</div></div>
             <div className="stile"><div className="t">Ongoing score</div><div className="v num">Locked</div><div className="s">Unlocks once your verified score is released</div></div>
           </div>
         </div>
@@ -99,9 +98,12 @@ export default function Dashboard() {
         <div className="grid gap-4 grid-cols-1 mob:grid-cols-2 desk:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="card">
             <h3>Performance by domain</h3>
-            {DOMAINS.map(([d, w]) => (
-              <div key={d} className="flex flex-wrap items-center gap-2.5 justify-between py-2 px-0 border-b border-line text-[13px]">
-                <span>{d}</span><span className="text-muted">{w} pts · pending</span>
+            {(as?.domains || []).map((x) => (
+              <div key={x.key} className="flex flex-wrap items-center gap-2.5 justify-between py-2 px-0 border-b border-line text-[13px]">
+                <span>{x.label}</span>
+                <span className="text-muted">
+                  {x.weight} pts · {x.ai ? (x.score != null ? `AI ${x.score}/5` : "AI pending") : "consultant only"}{x.consultantScore != null ? ` · consultant ${x.consultantScore}/5` : ""}
+                </span>
               </div>
             ))}
             <p className="text-muted text-[12px] mt-2.5 mb-0 mx-0">

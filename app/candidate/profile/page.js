@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, fileSize } from "@/lib/client";
 import { DISCIPLINES, COUNTRIES, EXPERIENCE, DOC_LABELS } from "@/lib/options";
 
-const statusPill = (s) => ({ Verified: "green", "Query raised": "amber", Rejected: "red", Parsed: "green" }[s] || "");
+const statusPill = (s) => ({ Verified: "green", "Query raised": "amber", Rejected: "red", Parsed: "green", Flagged: "amber" }[s] || "");
 
 export default function Profile() {
   const [data, setData] = useState(null);
@@ -157,7 +157,7 @@ function DocumentVault({ docs, reload }) {
             </span>
             <span className="flex items-center flex-nowrap gap-1.5">
               <span className={`pill ${statusPill(d.status)}`}>{d.status}</span>
-              {d.status !== "Parsed" && <button className="btn danger sm" onClick={() => remove(d._id)} aria-label={`Delete ${d.label}`}>×</button>}
+              {!["Parsed", "Flagged"].includes(d.status) && <button className="btn danger sm" onClick={() => remove(d._id)} aria-label={`Delete ${d.label}`}>×</button>}
             </span>
           </div>
         ))}
@@ -168,7 +168,7 @@ function DocumentVault({ docs, reload }) {
       <div className="drop flex flex-col mt-2.5 gap-2">
         <div className="field"><label htmlFor="dl">Document type</label><select id="dl" value={label} onChange={(e) => setLabel(e.target.value)}>{DOC_LABELS.map((x) => <option key={x}>{x}</option>)}</select></div>
         <input ref={fileRef} type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" aria-label="File" />
-        <small>PDF, DOCX, JPG or PNG · max 20 MB</small>
+        <small>PDF, DOCX, JPG or PNG · max 20 MB. Run the AI check on the <a href="/candidate/assessment">assessment page</a>.</small>
         {err && <p className="err">{err}</p>}
         <button type="button" className="btn sm" onClick={upload} disabled={busy}>{busy ? "Uploading…" : "Upload"}</button>
       </div>

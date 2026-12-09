@@ -12,6 +12,7 @@ export default function Privacy() {
         <li>Profile details: discipline, target country, university, graduation year, experience, phone number and academic record.</li>
         <li>Documents you upload, such as transcripts, test results, certificates and your CV.</li>
         <li>Session bookings and the messages you send through the platform.</li>
+        <li>Assessment data: your technical test answers, your English writing, AI document-check results, and the scorecard a consultant completes after your session.</li>
       </ul>
       <h3>Why we use it</h3>
       <ul>
@@ -21,8 +22,13 @@ export default function Privacy() {
       <h3>Who can see it</h3>
       <ul>
         <li>Your uploaded documents can be opened by you and by authorised GIC staff.</li>
-        <li>A consultant you book can see your name, member ID, discipline, target country and the messages you exchange.</li>
+        <li>A consultant you book can see your name, member ID, discipline, target country, the messages you exchange, and, for the session you booked, your academic record, your documents, your AI assessment results and your CV summary.</li>
         <li>Service providers that host the platform, its database and its email process data on GIC&apos;s behalf. They may be located outside your country.</li>
+      </ul>
+      <h3>AI processing</h3>
+      <ul>
+        <li>With your consent, your documents, CV, writing and test answers are sent to Claude, an AI service provided by Anthropic, to produce your assessment scores, document checks and development plan.</li>
+        <li>AI output is an input to a human process. Documents the AI flags are reviewed by GIC staff, and your final score is released only after a consultant session. You can ask GIC to review any result.</li>
       </ul>
       <h3>Cookies</h3>
       <ul>

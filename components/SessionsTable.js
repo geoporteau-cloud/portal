@@ -34,7 +34,10 @@ export default function SessionsTable({ bookings, view, messagesHref, timeZone }
               <td>{b.minutes} min</td>
               <td className="num">USD {b.feeUSD}</td>
               <td><span className={`pill ${pill(b.status)}`}>{b.status}</span></td>
-              <td><Link className="btn ghost sm" href={`${messagesHref}?to=${view === "consultant" ? b.candidate.id : b.consultant.id}`}>Message</Link></td>
+              <td className="whitespace-nowrap">
+                {view === "consultant" && ["Confirmed", "Completed"].includes(b.status) && <Link className="btn sm mr-1.5" href={`/consultant/scorecard/${b.id}`}>{b.status === "Completed" ? "Scorecard" : "Prep & score"}</Link>}
+                <Link className="btn ghost sm" href={`${messagesHref}?to=${view === "consultant" ? b.candidate.id : b.consultant.id}`}>Message</Link>
+              </td>
             </tr>
           ))}
         </tbody>

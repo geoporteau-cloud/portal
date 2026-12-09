@@ -1,4 +1,4 @@
-# GIC Platform — Phase 1 (Core platform)
+# GIC Platform — Phase 1 (Core platform) and Phase 2 (AI assessment and training)
 
 Geoporte International Connect. Next.js 15 (App Router) + MongoDB (Mongoose), Tailwind CSS v4, JavaScript.
 The design follows the approved prototype (`GIC_Platform_Prototype.html`).
@@ -24,6 +24,31 @@ The design follows the approved prototype (`GIC_Platform_Prototype.html`).
 - **Payment gateway.** Bookings are confirmed without payment for now. See the comment in `app/api/bookings/route.js` for where the gateway plugs in (create as "Pending payment" → gateway → webhook confirms).
 - **AI assessment, consultant scorecard, training plan** → Phase 2. The data fields (`rawScore`, `verifiedScore`) already exist.
 - **Full admin console** → Phase 3.
+
+## Phase 2: AI assessment and training
+
+| Area | What works |
+|---|---|
+| Consent | Candidates agree to AI processing before any AI step runs (`/candidate/assessment`) |
+| AI document checks | Claude reads each uploaded PDF / image / DOCX, extracts key facts, compares them with the profile and raises flags. Clean documents become Checked; unreadable or wrong-type documents are Rejected (re-upload); documents with mismatches or flags go to GIC's review queue. Max 3 checks per document |
+| Profile review | Scores **Experience** and **Credentials** (1–5) from the CV, academic record and document checks |
+| English writing | One timed-style writing task per discipline, scored on task, coherence, vocabulary and grammar, with an indicative band and corrections. One attempt per 7 days |
+| Adaptive technical test | 10 multiple-choice questions generated for the candidate's discipline. Correct answers raise the next difficulty, wrong ones lower it. The answer key never leaves the server. One test per 30 days |
+| Consultant prep pack and scorecard | After a booking the consultant sees the AI findings and documents, then scores all six domains 1–5 (editable for 72 hours). The booking becomes Completed |
+| Scores | AI score = the four AI domains rescaled to 100. Consultant score = six domains weighted to 100. **Verified = 0.40 × AI + 0.60 × consultant.** Bands: Green 75+, Amber 50–74, Red below 50. An integrity flag set by GIC forces Red |
+| Training plan | Claude builds a prioritised plan (actions, weeks, milestones, pathway notes) from the scores and feedback. Provisional until the verified score exists, then refresh |
+| Admin review queue | `/admin/review`: GIC clears or rejects flagged documents, sets each academic entry's verification status, and sets integrity. The AI only raises leads; people decide |
+
+### Turning the AI on
+
+Set `ANTHROPIC_API_KEY` (an account in GIC's name) in the environment. `AI_MODEL` defaults to `claude-opus-5-5`; pick a cheaper model to lower cost per candidate. For development without a key, set `AI_MOCK=1` and run `npm run dev`: you get clearly labelled fake results (mock mode is disabled when `NODE_ENV=production`).
+
+All AI calls go through `lib/ai.js`; prompts and rubrics are in `lib/engine.js`; weights and the score formula are in `lib/scoring.js`. Uploaded documents and answers are wrapped as untrusted data in every prompt, and outputs are schema-validated and clamped before they touch a score.
+
+**Design notes**
+- The AI cannot assess communication/presence or professional readiness from documents, so those two domains are scored by the consultant only.
+- Rate limits are in memory (single Node server). Per-document, per-week and per-month attempt limits are stored in the database.
+- Not in Phase 2: payment (still none), full admin console (Phase 3), consultant calibration and ongoing score.
 
 ## Run it locally
 
