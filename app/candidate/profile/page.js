@@ -123,7 +123,7 @@ function DocumentVault({ docs, reload }) {
   async function upload() {
     const file = fileRef.current?.files?.[0];
     if (!file) return setErr("Choose a file first.");
-    if (file.size > 20 * 1024 * 1024) return setErr("Files must be 20 MB or smaller.");
+    if (file.size > 4 * 1024 * 1024) return setErr("Files must be 4 MB or smaller.");
     setBusy(true);
     setErr("");
     try {
@@ -168,7 +168,7 @@ function DocumentVault({ docs, reload }) {
       <div className="drop flex flex-col mt-2.5 gap-2">
         <div className="field"><label htmlFor="dl">Document type</label><select id="dl" value={label} onChange={(e) => setLabel(e.target.value)}>{DOC_LABELS.map((x) => <option key={x}>{x}</option>)}</select></div>
         <input ref={fileRef} type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" aria-label="File" />
-        <small>PDF, DOCX, JPG or PNG · max 20 MB</small>
+        <small>PDF, DOCX, JPG or PNG · max 4 MB</small>
         {err && <p className="err">{err}</p>}
         <button type="button" className="btn sm" onClick={upload} disabled={busy}>{busy ? "Uploading…" : "Upload"}</button>
       </div>

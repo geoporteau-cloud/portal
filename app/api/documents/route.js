@@ -20,7 +20,7 @@ export const POST = route(async (req) => {
   if (!file || typeof file === "string") return bad("Choose a file to upload.");
   if (!DOC_LABELS.includes(label)) return bad("Choose what kind of document this is.");
   if (!ALLOWED[file.type]) return bad("Only PDF, DOCX, JPG or PNG files are accepted.");
-  if (file.size > MAX_BYTES) return bad("Files must be 20 MB or smaller.");
+  if (file.size > MAX_BYTES) return bad("Files must be 4 MB or smaller.");
   if (!(await contentMatches(file))) return bad("This file does not look like a valid PDF, DOCX, JPG or PNG.");
   if ((await Doc.countDocuments({ user: session.id })) >= 30) return bad("You can keep up to 30 documents.");
 
