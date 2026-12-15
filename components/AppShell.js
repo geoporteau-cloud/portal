@@ -16,6 +16,7 @@ const NAV = {
     ["/candidate/sessions", "My sessions"],
     ["grp", "Learn"],
     ["/candidate/plan", "Training plan"],
+    ["/candidate/courses", "Courses"],
     ["/candidate/library", "Resource library"],
     ["/candidate/messages", "Messages"],
   ],

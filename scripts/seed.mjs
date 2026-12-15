@@ -1,5 +1,5 @@
 /*
- * Creates an admin, sample consultants with open slots, and one sample candidate.
+ * Creates an admin, the real consultant panel, and one sample candidate.
  * Run: npm run seed   (reads .env.local)
  * Safe to run again: existing accounts are left as they are.
  * Change the passwords below, or log in and reset them, before giving anyone access.
@@ -29,7 +29,7 @@ async function upsertUser(doc) {
   return insertedId;
 }
 
-/* Open slots over the next 3 weeks at 18:00 local time on weekdays (approximate UTC offsets for seeding). */
+/* Not used for the real panel (no availability supplied). Kept for creating test slots on demand. */
 function makeSlots(utcHour, minutes) {
   const out = [];
   for (let d = 2; d <= 21; d++) {
@@ -42,18 +42,34 @@ function makeSlots(utcHour, minutes) {
 
 await upsertUser({ name: "Programme Operator", email: "admin@geoporteconnect.com", role: "admin" });
 
+/*
+ * Real consultant panel, from GIC_Master_Workbook_Rev0 (Consultants sheet).
+ * Only consultants approved by Qaiser Hayat with an email on file are created. Nothing is guessed:
+ * availability is not supplied yet, so no slots are created (consultants enter their own).
+ * Status is "Verifying" and listed is false until GIC calibrates them; set both in /admin/consultants.
+ * Not created yet (no email or details supplied, status "Details pending"):
+ *   GIC-C-003 Dr Rehan Yousaf (Germany, aerodynamics for tunnels), GIC-C-004 Dr Bilal Farooq (Canada, transport),
+ *   GIC-C-005 Dr Salwa Yassin (UAE, geotechnical), GIC-C-006 Mansoor (software and IT), GIC-C-007 Asif (software and IT).
+ * Add each from /admin/consultants once Qaiser Hayat sends their details.
+ */
 const panel = [
-  { name: "Sana Ambil", email: "s.ambil@example.com", title: "Dr", credential: "CPEng", city: "Melbourne", country: "Australia", timeZone: "Australia/Melbourne", discipline: "Civil & structural", years: 12, rating: 4.8, sessions: 31, status: "Calibrated", utc: 7, bio: "Stormwater, culverts and retaining structures. Reviews submissions to Melbourne Water." },
-  { name: "Nadia Khan", email: "n.khan@example.com", title: "", credential: "CEng", city: "London", country: "United Kingdom", timeZone: "Europe/London", discipline: "Geotechnical", years: 15, rating: 4.6, sessions: 24, status: "Calibrated", utc: 14, bio: "Ground investigation and foundation design on UK rail projects." },
-  { name: "Alistair Oakes", email: "a.oakes@example.com", title: "", credential: "P.Eng", city: "Calgary", country: "Canada", timeZone: "America/Edmonton", discipline: "Transport", years: 9, rating: 4.9, sessions: 17, status: "Recalibrate", utc: 15, bio: "Highway and intersection design in Alberta." },
-  { name: "James Whitford", email: "j.whitford@example.com", title: "", credential: "CPEng", city: "Auckland", country: "New Zealand", timeZone: "Pacific/Auckland", discipline: "Structural · seismic", years: 18, rating: 4.7, sessions: 9, status: "Watch", utc: 5, bio: "Seismic assessment and strengthening of existing buildings." },
+  {
+    name: "Qaiser Hayat", email: "qaiser.hayat@geoporte.com.au", title: "Mr", credential: "CPEng", city: "Melbourne", country: "Australia",
+    timeZone: "Australia/Melbourne", discipline: "Geotechnical", years: 25, fee30: 40, fee60: 80,
+    bio: "Managing Director and Principal Engineer, Geoporte. Chartered geotechnical engineer on major infrastructure in Australia, New Zealand, the UK and the Middle East, including West Gate Tunnel, Dubai Metro, Crossrail, London Underground and the Manawatu Highway. Founder and lead mentor of GIC; author of A Practical Guide for Migrant Engineers in Australia.",
+  },
+  {
+    name: "Mazin Alhamrany", email: "mazin.alhamrany@geoporte.com.au", title: "Dr", credential: "CPEng", city: "Melbourne", country: "Australia",
+    timeZone: "Australia/Melbourne", discipline: "Geotechnical", years: 35, fee30: 40, fee60: 80,
+    bio: "Technical Director, Geotechnical Engineering, Geoporte. PhD (Sheffield). Led geotechnical and tunnelling design in the UK, Europe, the Middle East and Australia, including Crossrail, Amsterdam Metro North South Line, Doha Metro and Riyadh Metro. Specialises in numerical modelling, soil structure interaction and tunnelling.",
+  },
 ];
 
 for (const c of panel) {
   const id = await upsertUser({ name: c.name, email: c.email, role: "consultant" });
   if (!(await consultants.findOne({ user: id }))) {
-    const { utc, name, email, ...p } = c;
-    await consultants.insertOne({ user: id, ...p, fee60: 100, fee30: 50, listed: true, slots: [...makeSlots(utc, 60), ...makeSlots(utc + 1, 30)], createdAt: now, updatedAt: now });
+    const { name, email, ...p } = c;
+    await consultants.insertOne({ user: id, ...p, rating: null, sessions: 0, status: "Verifying", listed: false, slots: [], createdAt: now, updatedAt: now });
   }
 }
 
