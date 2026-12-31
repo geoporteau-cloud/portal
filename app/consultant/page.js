@@ -8,10 +8,9 @@ import SessionsTable from "@/components/SessionsTable";
 export default function Queue() {
   const [list, setList] = useState(null);
   const [p, setP] = useState(null);
-  useEffect(() => {
-    api("/api/bookings").then((d) => setList(d.bookings));
-    api("/api/consultant/profile").then(setP);
-  }, []);
+  const [err, setErr] = useState("");
+  const load = () => api("/api/bookings").then((d) => setList(d.bookings)).catch((e) => setErr(e.message));
+  useEffect(() => { load(); api("/api/consultant/profile").then(setP).catch((e) => setErr(e.message)); }, []);
 
   const now = new Date();
   const upcoming = (list || []).filter((b) => new Date(b.start) > now && b.status !== "Cancelled");
@@ -36,9 +35,12 @@ export default function Queue() {
         </div>
       </div>
       {p && !prof && <div className="notice mb-4">Your profile isn't set up yet. <Link href="/consultant/profile">Complete it</Link> so candidates can find you.</div>}
-      <div className="grid gap-4 grid-cols-1 mob:grid-cols-2 desk:grid-cols-3 mb-4">
+      {err && <p className="err">{err}</p>}
+      {toScore.length > 0 && <div className="notice red mb-4"><b>{toScore.length} scorecard{toScore.length === 1 ? " is" : "s are"} due.</b> The member gets a verified score only after you submit it.</div>}
+      <div className="grid gap-4 grid-cols-1 mob:grid-cols-2 desk:grid-cols-4 mb-4">
         <div className="card kpi"><span className="v num">{week}</span><span className="l">Sessions in the next 7 days</span></div>
         <div className="card kpi teal"><span className="v num">{upcoming.length}</span><span className="l">Upcoming sessions</span></div>
+        <div className="card kpi"><span className="v num">{toScore.length}</span><span className="l">Scorecards due</span></div>
         <div className="card kpi gold"><span className="v num">{(list || []).filter((b) => b.status === "Completed").length}</span><span className="l">Completed</span></div>
       </div>
       <div className="card">
@@ -46,18 +48,18 @@ export default function Queue() {
           <h3 className="m-0">Upcoming sessions</h3>
           <Link className="btn ghost sm" href="/consultant/availability">Manage availability</Link>
         </div>
-        {list ? <SessionsTable bookings={upcoming} view="consultant" messagesHref="/consultant/messages" timeZone={prof?.timeZone} /> : <p className="text-muted">Loading…</p>}
+        {list ? <SessionsTable bookings={upcoming} view="consultant" timeZone={prof?.timeZone} reload={load} /> : <p className="text-muted">Loading…</p>}
       </div>
       {toScore.length > 0 && (
         <div className="card mt-4">
           <h3>Waiting for your scorecard</h3>
-          <SessionsTable bookings={toScore} view="consultant" messagesHref="/consultant/messages" timeZone={prof?.timeZone} />
+          <SessionsTable bookings={toScore} view="consultant" timeZone={prof?.timeZone} reload={load} />
         </div>
       )}
       {finished.length > 0 && (
         <div className="card mt-4">
           <h3>Completed sessions</h3>
-          <SessionsTable bookings={finished} view="consultant" messagesHref="/consultant/messages" timeZone={prof?.timeZone} />
+          <SessionsTable bookings={finished} view="consultant" timeZone={prof?.timeZone} reload={load} />
         </div>
       )}
     </>

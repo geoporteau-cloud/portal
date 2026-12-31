@@ -2,6 +2,7 @@ import { z } from "zod";
 import { route } from "@/lib/http";
 import { requireRole } from "@/lib/auth";
 import { User, ConsultantProfile } from "@/lib/models";
+import { webLink } from "@/lib/links";
 
 export const GET = route(async () => {
   const { session, error } = await requireRole("consultant");
@@ -21,6 +22,9 @@ const schema = z.object({
   discipline: z.string().trim().max(80),
   years: z.coerce.number().int().min(0).max(60),
   bio: z.string().trim().max(1500).optional().default(""),
+  qualifications: z.string().trim().max(1000).optional().default(""),
+  specialisations: z.string().trim().max(500).optional().default(""),
+  meetingUrl: webLink("meeting link").optional().default(""),
 });
 
 // Consultants edit their own details. Fees, rating and calibration status are set by GIC only.

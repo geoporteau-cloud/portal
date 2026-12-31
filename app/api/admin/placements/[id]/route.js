@@ -2,8 +2,9 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import { route, bad } from "@/lib/http";
 import { requireRole } from "@/lib/auth";
-import { Placement, PLACEMENT_STAGES, Message } from "@/lib/models";
+import { Placement, PLACEMENT_STAGES, User } from "@/lib/models";
 import { audit } from "@/lib/admin";
+import { notify } from "@/lib/notify";
 
 const schema = z.object({
   stage: z.enum(PLACEMENT_STAGES).optional(),
@@ -35,14 +36,18 @@ export const PATCH = route(async (req, { params }) => {
   if (d.notes !== undefined) p.notes = d.notes;
   if (d.startDate !== undefined) p.startDate = d.startDate ? new Date(d.startDate) : undefined;
   const moved = d.stage && d.stage !== p.stage;
+  if (moved && d.stage === "Not placed" && !d.note) return bad("Write a short reason. Only GIC sees it.");
+  // A note on its own is a progress update, kept in the same history.
+  if (!moved && d.note) p.history.push({ stage: p.stage, at: new Date(), by: session.name, note: d.note });
   if (moved) {
     p.stage = d.stage;
     p.history.push({ stage: d.stage, at: new Date(), by: session.name, note: d.note });
   }
   await p.save();
   if (moved) {
-    await audit(session, "placement.stage", String(p.candidate), `${p.institute?.name}: ${d.stage}`);
-    if (TELL[d.stage]) await Message.create({ to: p.candidate, fromLabel: "GIC Assist", body: `${TELL[d.stage]} ${p.institute?.name}${p.role ? " (" + p.role + ")" : ""}.` });
+    const who = await User.findById(p.candidate).select("memberId").lean();
+    await audit(session, "placement.stage", who?.memberId, `${p.institute?.name}: ${d.stage}`);
+    if (TELL[d.stage]) await notify(p.candidate, { type: "internship", title: `Internship update: ${d.stage}`, body: `${TELL[d.stage]} ${p.institute?.name}${p.role ? " (" + p.role + ")" : ""}.`, link: "/candidate/internships", email: true });
   }
   return Response.json({ ok: true });
 });

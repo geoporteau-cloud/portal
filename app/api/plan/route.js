@@ -4,6 +4,7 @@ import { User, CandidateProfile, TrainingPlan, EnglishAttempt, Scorecard } from 
 import { buildPlan } from "@/lib/engine";
 import { needConsent, guarded, recompute } from "@/lib/assessment";
 import { tooMany, hit } from "@/lib/rateLimit";
+import { notify } from "@/lib/notify";
 
 export const GET = route(async () => {
   const { session, error } = await requireRole("candidate");
@@ -42,12 +43,14 @@ export const POST = route(async () => {
     eng?.feedback?.improvements?.length ? "Writing improvements: " + eng.feedback.improvements.join("; ") : "",
     sc?.strengths ? "Consultant strengths: " + sc.strengths : "",
     sc?.gaps ? "Consultant gaps: " + sc.gaps : "",
+    sc?.recommendations ? "Consultant recommendations (give these priority): " + sc.recommendations : "",
   ].filter(Boolean).join("\n");
 
   const provisional = scores.verified == null;
   return guarded(async () => {
     const content = await buildPlan({ user, profile, band: scores.band, domainScores, scores: { raw: scores.raw, consultant: scores.consultant, verified: scores.verified }, provisional, feedback });
     const plan = await TrainingPlan.create({ user: session.id, provisional, band: scores.band, basis: { domainScores, ...scores, scorecard: undefined }, content });
+    await notify(session.id, { type: "training", title: provisional ? "Your provisional training plan is ready" : "Your training plan is ready", body: content.headline, link: "/candidate/plan" });
     return Response.json({ plan });
   });
 });

@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, pkTime, zoneTime, initials } from "@/lib/client";
+import { api, zoneTime, initials } from "@/lib/client";
+import { inZone, DEFAULT_ZONE } from "@/lib/time";
+import { useMe } from "@/components/AppShell";
 import { COUNTRIES, DISCIPLINES } from "@/lib/options";
 
 const DISC = ["Any", ...DISCIPLINES];
 
 export default function Find() {
   const router = useRouter();
+  const tz = useMe()?.timeZone || DEFAULT_ZONE;
   const [f, setF] = useState({ country: "All countries", discipline: "Any", minutes: "60", within: "30" });
   const [list, setList] = useState(null);
   const [pick, setPick] = useState(null);
@@ -55,13 +58,15 @@ export default function Find() {
             <div>
               <div className="nm">{c.title ? c.title + " " : ""}{c.name}</div>
               <div className="meta">{[c.credential, c.city, c.discipline, c.years ? `${c.years} yrs` : null, c.rating ? `${c.rating} ★` : null].filter(Boolean).join(" · ")}</div>
+              {c.qualifications && <div className="meta mt-1"><b>Qualifications.</b> {c.qualifications}</div>}
+              {c.specialisations && <div className="meta mt-1"><b>Specialises in.</b> {c.specialisations}</div>}
               {c.bio && <div className="meta mt-1">{c.bio}</div>}
             </div>
             <div className="fee">
-              <b className="num">USD {c.fee}</b>{c.minutes} min · times in PKT
+              <b className="num">USD {c.fee}</b>{c.minutes} min · times in your zone ({tz})
               <div className="slots">
                 {c.slots.map((s) => (
-                  <button key={s.id} onClick={() => { setErr(""); setPick({ c, slot: s }); }}>{pkTime(s.start, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</button>
+                  <button key={s.id} onClick={() => { setErr(""); setPick({ c, slot: s }); }}>{zoneTime(s.start, tz)}</button>
                 ))}
               </div>
             </div>
@@ -76,9 +81,9 @@ export default function Find() {
             <h3 id="mt">{pick.c.name} · {pick.c.city}</h3>
             <p className="text-muted mt-0 mb-3 mx-0">
               {pick.c.minutes}-minute assessment · USD {pick.c.fee}<br />
-              {pkTime(pick.slot.start, { dateStyle: "full", timeStyle: "short" })} PKT ({zoneTime(pick.slot.start, pick.c.timeZone)} consultant time)
+              {inZone(pick.slot.start, tz)}, your time ({zoneTime(pick.slot.start, pick.c.timeZone)}, consultant's time)
             </p>
-            <div className="notice mb-3 text-[12px]">Both of you receive the AI profile pack 48 hours before. Your band and development plan are released within 72 hours after the session.</div>
+            <div className="notice mb-3 text-[12px]">Your consultant can see your profile, documents and AI results as soon as you book. The meeting link appears under My sessions. Your verified score is released when the consultant submits your scorecard.</div>
             {err && <p className="err">{err}</p>}
             <div className="flex flex-wrap items-center gap-2.5 justify-end">
               <button className="btn ghost" onClick={() => setPick(null)} disabled={busy}>Cancel</button>

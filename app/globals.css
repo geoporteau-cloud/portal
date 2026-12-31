@@ -82,9 +82,9 @@
   .side .grp { @apply px-2.5 pt-3 pb-1 text-[10px] tracking-[0.14em] uppercase text-on-navy-muted; }
   .side a { @apply flex items-center gap-2.5 px-2.5 py-[9px] rounded-[7px] font-medium no-underline text-on-navy-muted hover:bg-white/7 hover:text-white; }
   .side a[aria-current="page"] { @apply bg-white/12 text-white font-semibold shadow-[inset_3px_0_0_var(--gold)]; }
-  .side a .pill { @apply ml-auto; }
+  .side a .chat-count { @apply ml-auto; }
   .mobile-nav { @apply flex desk:hidden gap-1.5 overflow-x-auto pb-1 mb-4 [scrollbar-width:none]; }
-  .mobile-nav a { @apply shrink-0 px-3 py-[7px] rounded-full border border-line bg-panel text-ink text-[12px] font-semibold no-underline; }
+  .mobile-nav a { @apply shrink-0 flex items-center gap-1.5 px-3 py-[7px] rounded-full border border-line bg-panel text-ink text-[12px] font-semibold no-underline; }
   .mobile-nav a[aria-current="page"] { @apply bg-navy border-navy text-white dark:bg-navy2 dark:border-blue; }
   .main { @apply min-w-0 px-4 pt-[26px] pb-12; }
   .main > .page { @apply max-w-[1180px] mx-auto; }
@@ -182,6 +182,26 @@
   input[type="file"] { @apply file:mr-2 file:px-3 file:py-1 file:rounded-md file:border file:border-line file:bg-panel file:text-ink file:cursor-pointer; }
   .msg { @apply py-3 border-b border-line last:border-b-0; }
 
+  /* chat */
+  .chat { @apply grid grid-cols-1 mob:grid-cols-[260px_minmax(0,1fr)] desk:grid-cols-[320px_minmax(0,1fr)] h-[calc(100dvh-226px)] mob:h-[calc(100dvh-170px)] desk:h-[calc(100dvh-132px)] min-h-[420px] overflow-hidden rounded-[10px] border border-line bg-panel; }
+  .chat-list { @apply flex flex-col min-h-0 min-w-0 border-r border-line; }
+  .chat-head { @apply flex items-center gap-3 min-h-[60px] px-3.5 py-2 border-b border-line bg-soft; }
+  .chat-head .avatar, .chat-row .avatar { @apply size-10 shrink-0 text-[13px]; }
+  .chat-row { @apply flex w-full items-center gap-3 px-3.5 py-2.5 border-b border-line bg-transparent text-left text-ink hover:bg-soft; }
+  .chat-row[aria-current="true"] { @apply bg-soft; }
+  .chat-count { @apply grid place-items-center min-w-5 h-5 px-1.5 rounded-full bg-green text-white text-[11px] font-bold; }
+  .chat-pane { @apply flex flex-col min-h-0 min-w-0; }
+  .chat-body { @apply flex-1 min-h-0 overflow-y-auto flex flex-col gap-1 px-3 py-3 desk:px-8 bg-bg; }
+  .chat-day { @apply self-center my-2 px-3 py-1 rounded-md bg-panel text-muted text-[11px] font-semibold shadow-sm; }
+  .bubble { @apply max-w-[85%] desk:max-w-[65%] px-2.5 pt-1.5 pb-1 rounded-lg rounded-tl-none bg-panel text-ink shadow-sm self-start whitespace-pre-wrap break-words; }
+  .bubble.mine { @apply self-end rounded-tl-lg rounded-tr-none bg-[#d9fdd3] dark:bg-[#0b5c49]; }
+  .bubble small { @apply float-right ml-3 mt-1.5 text-[10px] leading-none text-muted whitespace-nowrap; }
+  .bubble small i { @apply not-italic ml-1 text-[11px] tracking-[-0.2em] pr-0.5; }
+  .bubble small i.seen { @apply text-blue; }
+  .chat-compose { @apply flex items-end gap-2 px-3 py-2.5 border-t border-line bg-soft; }
+  .chat-compose textarea { @apply flex-1 min-w-0 max-h-32 resize-none rounded-[20px] border border-line bg-panel text-ink px-4 py-2 outline-none focus:border-teal [field-sizing:content]; }
+  .chat-send { @apply grid place-items-center size-10 shrink-0 rounded-full border-0 bg-green text-white disabled:opacity-50 disabled:cursor-not-allowed; }
+
   /* auth pages and modal */
   .auth { @apply grid place-items-center min-h-[calc(100vh-58px)] px-4 py-6; }
   .auth .card { @apply w-full max-w-[420px] px-7 py-[26px]; }
@@ -189,4 +209,13 @@
   .modal { @apply fixed inset-0 z-30 grid place-items-center p-4 bg-[rgba(5,15,30,.55)]; }
   .modal .box { @apply w-full max-w-[480px] px-6 py-[22px] rounded-xl bg-panel text-ink shadow-xl; }
   .modal h3 { @apply text-[20px] mb-2; }
+}
+
+/* "Save as PDF" on the reports page uses the browser's print dialog. */
+@media print {
+  .topbar, .side, .mobile-nav { display: none !important; }
+  .shell { display: block; }
+  .main { padding: 0; }
+  .card { break-inside: avoid; }
+  .bar, .bar i, .band, .pill, .bg-blue { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

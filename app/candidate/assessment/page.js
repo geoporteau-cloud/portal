@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, pkTime } from "@/lib/client";
+import { docLabel, docPill } from "@/lib/status";
+import { TEST_QUESTIONS, TEST_COOLDOWN_DAYS, ENGLISH_COOLDOWN_DAYS, MAX_DOC_CHECKS } from "@/lib/options";
 
-const pillFor = (s) => ({ Parsed: "green", Flagged: "amber", Rejected: "red" }[s] || "");
 const sevPill = { info: "", review: "amber", serious: "red" };
 const wc = (t) => (t.trim().match(/\S+/g) || []).length;
 
@@ -32,6 +33,7 @@ export default function Assessment() {
       {!d.consent && <Consent onDone={load} />}
 
       <div className="flex flex-col gap-4">
+        <Rules />
         <Scores d={d} />
         <Documents d={d} reload={load} locked={!d.consent || !d.aiReady} />
         <Review d={d} reload={load} locked={!d.consent || !d.aiReady} />
@@ -64,6 +66,21 @@ function Consent({ onDone }) {
   );
 }
 
+function Rules() {
+  return (
+    <details className="card text-[13px]">
+      <summary className="cursor-pointer font-semibold">How the assessment works: breaks, retakes and who decides</summary>
+      <ul className="mb-0">
+        <li><b>Breaks.</b> You can stop at any time and do the steps in any order. Each test answer is saved, and the test continues from the next question. Your English draft is kept in this browser until you submit it.</li>
+        <li><b>Retakes.</b> English writing: after {ENGLISH_COOLDOWN_DAYS} days. Technical test: after {TEST_COOLDOWN_DAYS} days. Your newest result counts. Each uploaded file can be checked by the AI up to {MAX_DOC_CHECKS} times.</li>
+        <li><b>Completion.</b> Your AI score appears when all four AI domains have a score.</li>
+        <li><b>Who decides.</b> The AI only points things out. A person at GIC reviews every flag and makes the decision.</li>
+        <li><b>Your data.</b> See the <Link href="/privacy">privacy policy</Link> for who can see your documents and how long they are kept.</li>
+      </ul>
+    </details>
+  );
+}
+
 function Scores({ d }) {
   return (
     <div className="card">
@@ -88,7 +105,8 @@ function Scores({ d }) {
         <div className="stile"><div className="t">Consultant score</div><div className="v num">{d.scores.consultant ?? "Pending"}</div></div>
         <div className="stile"><div className="t">Verified score</div><div className="v num">{d.scores.verified ?? "Pending"}</div>{d.band && <div className="s">{d.band} band{d.integrity === "Flagged" ? " (integrity flag)" : ""}</div>}</div>
       </div>
-      {d.scorecard && <div className="notice green mt-3"><b>Consultant feedback.</b> Strengths: {d.scorecard.strengths} Areas to improve: {d.scorecard.gaps}</div>}
+      {d.scorecard && <div className="notice green mt-3"><b>Consultant feedback.</b> Strengths: {d.scorecard.strengths} Areas to improve: {d.scorecard.gaps}{d.scorecard.recommendations && <> Recommendations: {d.scorecard.recommendations}</>}</div>}
+      <p className="text-muted text-[12px] mb-0">Verified score = 40% AI score + 60% consultant score. The AI score covers the four AI domains, scaled to 100. The consultant scores all six. Each domain counts by its weight. Green is 75 and above, Amber 50 to 74, Red below 50.</p>
     </div>
   );
 }
@@ -115,12 +133,13 @@ function Documents({ d, reload, locked }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span><b>{x.label}</b> <small className="text-muted">{x.fileName}</small></span>
             <span className="flex items-center gap-2">
-              <span className={`pill ${pillFor(x.status)}`}>{x.status === "Parsed" ? "Checked" : x.status === "Flagged" ? "With GIC for review" : x.status === "Rejected" ? "Needs a new upload" : "Not checked"}</span>
-              {["Uploaded", "Rejected", "Parsed"].includes(x.status) && x.checks < 3 && (
+              <span className={`pill ${docPill(x.status)}`}>{docLabel(x.status)}</span>
+              {["Uploaded", "Parsed", "Verified"].includes(x.status) && x.checks < MAX_DOC_CHECKS && (
                 <button className="btn ghost sm" disabled={locked || busy === x.id} onClick={() => run(x.id, () => api(`/api/documents/${x.id}/check`, { method: "POST" }))}>{busy === x.id ? "Checking…" : x.checks ? "Check again" : "Run check"}</button>
               )}
             </span>
           </div>
+          {["Query raised", "Rejected"].includes(x.status) && <p className="text-[13px] my-1.5">GIC needs something from you. <Link href="/candidate/profile#documents">Open your documents</Link></p>}
           {x.summary && <p className="text-[13px] my-1.5">{x.summary}</p>}
           {x.flags.length > 0 && <ul className="text-[13px] my-1">{x.flags.map((f, i) => <li key={i}><span className={`pill ${sevPill[f.severity]}`}>{f.severity}</span> {f.text}</li>)}</ul>}
         </div>
@@ -155,6 +174,9 @@ function English({ d, reload, locked }) {
   const [info, setInfo] = useState(null);
   const [text, setText] = useState("");
   const { busy, err, run } = useAction(reload);
+  // The draft stays in this browser, so a closed tab or a lost connection does not lose it.
+  useEffect(() => { setText(localStorage.getItem("gic:english") || ""); }, []);
+  const write = (v) => { setText(v); v ? localStorage.setItem("gic:english", v) : localStorage.removeItem("gic:english"); };
   useEffect(() => { api("/api/assessment/english").then(setInfo).catch(() => {}); }, []);
   const last = d.english.attempts[0];
   const n = wc(text);
@@ -176,10 +198,10 @@ function English({ d, reload, locked }) {
       {wait ? <p className="text-muted m-0">You can retake this on {pkTime(wait, { dateStyle: "medium" })}.</p> : info && (
         <>
           <div className="notice mb-2.5">{info.prompt}</div>
-          <textarea className="input min-h-48 w-full" value={text} onChange={(e) => setText(e.target.value)} aria-label="Your response" placeholder="Write your response here…" disabled={locked} />
+          <textarea className="input min-h-48 w-full" value={text} onChange={(e) => write(e.target.value)} aria-label="Your response" placeholder="Write your response here…" disabled={locked} />
           <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
             <small className={n < info.min || n > info.max ? "text-muted" : "ok"}>{n} words · write {info.min}–{info.max}. Your own work only: copying or AI-written text defeats the purpose and your consultant will hear your English live.</small>
-            <button className="btn" disabled={locked || busy === "e" || n < info.min || n > info.max} onClick={() => run("e", async () => { await api("/api/assessment/english", { method: "POST", body: { text } }); setText(""); })}>{busy === "e" ? "Scoring…" : "Submit for scoring"}</button>
+            <button className="btn" disabled={locked || busy === "e" || n < info.min || n > info.max} onClick={() => run("e", async () => { await api("/api/assessment/english", { method: "POST", body: { text } }); write(""); })}>{busy === "e" ? "Scoring…" : "Submit for scoring"}</button>
           </div>
         </>
       )}
@@ -203,7 +225,13 @@ function Technical({ d, reload, locked }) {
   const post = (body) => api("/api/assessment/technical", { method: "POST", body });
   const start = () => run("s", async () => { const r = await post({ action: "start" }); setQ(r.question); setResult(null); setFb(null); setPick(null); });
   const submit = () => run("a", async () => {
-    const r = await post({ action: "answer", index: pick });
+    let r;
+    try { r = await post({ action: "answer", index: pick }); } catch (e) {
+      // If the answer was saved but the next question failed, the server has no open question: offer "Continue the test".
+      const now = await api("/api/assessment/technical").catch(() => null);
+      if (now?.active) { setQ(now.question); if (!now.question) { setPick(null); reload(); } }
+      throw e;
+    }
     setFb(r.feedback); setPick(null);
     if (r.done) { setQ(null); setResult(r); reload(); } else setQ(r.question);
   });
@@ -211,7 +239,7 @@ function Technical({ d, reload, locked }) {
   return (
     <div className="card">
       <h3>Step 4 · Technical test <span className="pill ml-2">{t.state === "cooldown" || result ? "Done" : t.state === "active" ? "In progress" : "To do"}</span></h3>
-      <p className="text-muted mt-0">{10} multiple-choice questions in your discipline. The difficulty adapts: correct answers lead to harder questions. You can't go back, and you see the explanation after each answer.</p>
+      <p className="text-muted mt-0">{TEST_QUESTIONS} multiple-choice questions in your discipline. The difficulty adapts: correct answers lead to harder questions. You can't go back, and you see the explanation after each answer.</p>
       {result && <div className="notice green mb-3"><b>Finished.</b> {result.correct} of {result.total} correct · technical score <b className="num">{result.score} / 5</b>.</div>}
       {!result && t.state === "cooldown" && <p className="m-0">Technical score <b className="num">{t.score} / 5</b>. You can retake the test on {pkTime(t.retakeAt, { dateStyle: "medium" })}.</p>}
       {fb && <div className={`notice ${fb.correct ? "green" : "red"} mb-3`}><b>{fb.correct ? "Correct." : "Not quite."}</b> {fb.explanation}</div>}
@@ -229,7 +257,7 @@ function Technical({ d, reload, locked }) {
           <button className="btn mt-3" disabled={pick == null || busy === "a"} onClick={submit}>{busy === "a" ? "Checking…" : q.number === q.total ? "Finish" : "Submit answer"}</button>
         </div>
       ) : (
-        t.state !== "cooldown" && !result && <button className="btn" disabled={locked || busy === "s"} onClick={start}>{busy === "s" ? "Preparing…" : "Start the test"}</button>
+        t.state !== "cooldown" && !result && <button className="btn" disabled={locked || busy === "s"} onClick={start}>{busy === "s" ? "Preparing…" : t.state === "active" ? "Continue the test" : "Start the test"}</button>
       )}
       {err && <p className="err mt-2">{err}</p>}
     </div>

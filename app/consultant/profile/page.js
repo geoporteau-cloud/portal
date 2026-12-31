@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { COUNTRIES } from "@/lib/options";
-
-const ZONES = ["Australia/Melbourne", "Australia/Sydney", "Australia/Perth", "Australia/Brisbane", "Pacific/Auckland", "Europe/London", "America/Toronto", "America/Edmonton", "America/New_York", "America/Los_Angeles", "Asia/Dubai"];
+import { ZONES } from "@/lib/time";
 
 export default function ConsultantProfilePage() {
   const [form, setForm] = useState(null);
@@ -15,7 +14,8 @@ export default function ConsultantProfilePage() {
     api("/api/consultant/profile").then(({ user, profile: p }) => {
       setForm({
         name: user.name, title: p?.title || "", credential: p?.credential || "", city: p?.city || "", country: p?.country || COUNTRIES[0],
-        timeZone: p?.timeZone || ZONES[0], discipline: p?.discipline || "", years: p?.years ?? 0, bio: p?.bio || "",
+        timeZone: p?.timeZone || "Australia/Melbourne", discipline: p?.discipline || "", years: p?.years ?? 0, bio: p?.bio || "",
+        qualifications: p?.qualifications || "", specialisations: p?.specialisations || "", meetingUrl: p?.meetingUrl || "",
       });
       setFees(p ? { fee60: p.fee60, fee30: p.fee30 } : null);
     });
@@ -46,6 +46,9 @@ export default function ConsultantProfilePage() {
           <div className="field"><label htmlFor="y">Years of experience</label><input id="y" type="number" min="0" max="60" value={form.years} onChange={set("years")} /></div>
           <div className="field"><label>Session fees (set by GIC)</label><input value={fees ? `USD ${fees.fee60} / 60 min · USD ${fees.fee30} / 30 min` : "Set when GIC approves you"} disabled /></div>
         </div>
+        <div className="field mt-4"><label htmlFor="q">Qualifications and registrations</label><textarea id="q" rows={3} maxLength={1000} value={form.qualifications} onChange={set("qualifications")} placeholder="PhD, University of Sheffield; CPEng, Engineers Australia" /></div>
+        <div className="field mt-4"><label htmlFor="sp">Specialisations</label><input id="sp" maxLength={500} value={form.specialisations} onChange={set("specialisations")} placeholder="Tunnelling, numerical modelling" /></div>
+        <div className="field mt-4"><label htmlFor="mu">Default meeting link (added to each new booking, seen only by the member who booked and GIC)</label><input id="mu" type="url" value={form.meetingUrl} onChange={set("meetingUrl")} placeholder="https://" /></div>
         <div className="field mt-4"><label htmlFor="b">Short bio</label><textarea id="b" rows={4} maxLength={1500} value={form.bio} onChange={set("bio")} /></div>
         <div className="flex flex-wrap items-center gap-2.5 justify-end mt-3.5">
           {msg.err && <p className="err">{msg.err}</p>}

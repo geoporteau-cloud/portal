@@ -17,7 +17,7 @@ export const POST = route(async () => {
   const [user, profile, docs] = await Promise.all([
     User.findById(session.id).lean(),
     CandidateProfile.findOne({ user: session.id }),
-    Doc.find({ user: session.id }).sort({ createdAt: -1 }).lean(),
+    Doc.find({ user: session.id, status: { $ne: "Rejected" } }).sort({ createdAt: -1 }).lean(),
   ]);
   if (!profile.discipline || !profile.targetCountry) return bad("Complete your profile first.");
   const cv = docs.find((d) => d.label === "CV");

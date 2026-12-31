@@ -18,13 +18,19 @@ const NAV = {
     ["/candidate/plan", "Training plan"],
     ["/candidate/courses", "Courses"],
     ["/candidate/library", "Resource library"],
+    ["/candidate/internships", "Internships"],
+    ["grp", "Updates"],
+    ["/candidate/notifications", "Notifications"],
     ["/candidate/messages", "Messages"],
   ],
   consultant: [
     ["grp", "Panel"],
     ["/consultant", "My queue"],
     ["/consultant/availability", "Availability"],
+    ["/consultant/history", "History & payments"],
     ["/consultant/profile", "My profile"],
+    ["grp", "Updates"],
+    ["/consultant/notifications", "Notifications"],
     ["/consultant/messages", "Messages"],
   ],
   admin: [
@@ -32,12 +38,20 @@ const NAV = {
     ["/admin", "Overview"],
     ["/admin/members", "Members"],
     ["/admin/review", "Review queue"],
+    ["/admin/sessions", "Sessions"],
+    ["/admin/courses", "Course enrolments"],
     ["grp", "Network"],
     ["/admin/consultants", "Consultant panel"],
     ["/admin/institutes", "Institutes"],
+    ["/admin/opportunities", "Internship opportunities"],
     ["/admin/internships", "Internship pipeline"],
+    ["/admin/library", "Resource library"],
     ["grp", "Insight"],
     ["/admin/reports", "Reports"],
+    ["/admin/activity", "Activity log"],
+    ["grp", "Updates"],
+    ["/admin/notifications", "Notifications"],
+    ["/admin/messages", "Messages"],
   ],
 };
 const LABEL = { candidate: "Member", consultant: "Consultant", admin: "GIC Admin" };
@@ -51,7 +65,12 @@ export default function AppShell({ role, children }) {
   const [me, setMe] = useState(null);
 
   useEffect(() => {
-    api("/api/me").then(setMe).catch(() => {});
+    const load = () => api("/api/me").then(setMe).catch(() => {});
+    load();
+    // Fired after messages or notifications are read, so the badges stay right.
+    window.addEventListener("gic:read", load);
+    const timer = setInterval(() => document.visibilityState === "visible" && load(), 30000);
+    return () => { window.removeEventListener("gic:read", load); clearInterval(timer); };
   }, [path]);
 
   async function logout() {
@@ -61,14 +80,18 @@ export default function AppShell({ role, children }) {
 
   const links = NAV[role];
   const isCurrent = (href) => (href === `/${role}` ? path === href : path.startsWith(href));
-  const badge = (href) => (href.endsWith("/messages") && me?.unread ? <span className="pill blue">{me.unread}</span> : null);
+  const badge = (href) => {
+    const n = href.endsWith("/messages") ? me?.unread : href.endsWith("/notifications") ? me?.notes : 0;
+    return n ? <span className="chat-count">{n}</span> : null;
+  };
 
   return (
     <MeContext.Provider value={me}>
       <header className="topbar">
         <Brand />
         <div className="right">
-          <span className="pill gold">{LABEL[role]}</span>
+          <Link href={`/${role}/notifications`} className="btn ghost sm" aria-label={`Notifications, ${me?.notes || 0} unread`}>Notifications{me?.notes ? <span className="chat-count ml-1.5 inline-grid">{me.notes}</span> : null}</Link>
+          <span className="pill gold max-mob:hidden">{LABEL[role]}</span>
           <button className="btn ghost sm" onClick={logout}>Log out</button>
         </div>
       </header>
@@ -92,7 +115,7 @@ export default function AppShell({ role, children }) {
         <main className="main">
           <div className="mobile-nav">
             {links.filter(([h]) => h !== "grp").map(([href, label]) => (
-              <Link key={href} href={href} aria-current={isCurrent(href) ? "page" : undefined}>{label}</Link>
+              <Link key={href} href={href} aria-current={isCurrent(href) ? "page" : undefined}>{label} {badge(href)}</Link>
             ))}
           </div>
           {me?.user && !me.user.emailVerified && <VerifyBanner />}

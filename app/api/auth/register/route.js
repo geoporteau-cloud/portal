@@ -1,10 +1,11 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { route, bad } from "@/lib/http";
-import { User, CandidateProfile, Message, nextMemberId } from "@/lib/models";
+import { User, CandidateProfile, nextMemberId } from "@/lib/models";
 import { makeToken, setSessionCookie } from "@/lib/auth";
 import { sendMail, mails } from "@/lib/mail";
 import { DEFAULT_ACADEMICS } from "@/lib/options";
+import { notify, notifyAdmins } from "@/lib/notify";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your full name."),
@@ -35,11 +36,8 @@ export const POST = route(async (req) => {
     targetCountry: data.targetCountry,
     academics: DEFAULT_ACADEMICS,
   });
-  await Message.create({
-    to: user._id,
-    fromLabel: "GIC Support",
-    body: "Welcome to Geoporte International Connect. Complete your profile and upload your documents to get started.",
-  });
+  await notify(user._id, { type: "account", title: "Welcome to Geoporte International Connect", body: "Complete your profile and upload your documents to get started.", link: "/candidate/profile" });
+  await notifyAdmins({ type: "account", title: "New member registered", body: `${user.name} (${user.memberId})`, link: `/admin/members/${user._id}` });
 
   const m = mails.verify(user.name, token);
   await sendMail({ to: email, ...m });

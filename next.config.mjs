@@ -2,6 +2,8 @@
 const nextConfig = {
   // Self-contained build for Node hosting (GoDaddy Node.js / cPanel "Setup Node.js App", a VPS, etc.)
   output: "standalone",
+  distDir: process.env.NEXT_DIST_DIR || ".next", // the tests build into their own folder
+  env: { MAX_UPLOAD_MB: process.env.VERCEL ? "4" : "20" },
   experimental: {
     serverActions: { bodySizeLimit: "21mb" },
   },

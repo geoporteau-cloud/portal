@@ -2,8 +2,9 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import { route, bad } from "@/lib/http";
 import { requireRole } from "@/lib/auth";
-import { Booking, ConsultantProfile, CandidateProfile, User, Message } from "@/lib/models";
-import { sendMail, mails } from "@/lib/mail";
+import { Booking, CandidateProfile, User } from "@/lib/models";
+import { claimSlot, releaseSlot, tellBoth } from "@/lib/bookings";
+import { notifyAdmins } from "@/lib/notify";
 
 /* Candidates see their bookings; consultants see their session queue. */
 export const GET = route(async () => {
@@ -28,6 +29,10 @@ export const GET = route(async () => {
       minutes: b.minutes,
       feeUSD: b.feeUSD,
       status: b.status,
+      meetingUrl: b.status === "Confirmed" ? b.meetingUrl || "" : "",
+      cancelledBy: b.cancelledBy, cancelReason: b.cancelReason,
+      payment: b.payment?.status || "Due",
+      feedback: b.feedback?.rating ? b.feedback : null,
       consultant: { id: String(b.consultant._id), name: b.consultant.name },
       candidate: {
         id: String(b.candidate._id),
@@ -53,24 +58,26 @@ export const POST = route(async (req) => {
   const open = await Booking.countDocuments({ candidate: session.id, status: { $in: ["Confirmed", "Pending payment"] }, start: { $gt: new Date() } });
   if (open >= 2) return bad("You already have two upcoming sessions.");
 
-  const p = await ConsultantProfile.findOneAndUpdate(
-    { user: consultantId, listed: true, slots: { $elemMatch: { _id: slotId, booked: false, start: { $gt: new Date() } } } },
-    { $set: { "slots.$.booked": true } },
-    { new: true }
-  );
+  const p = await claimSlot(consultantId, slotId, { listedOnly: true });
   if (!p) return bad("Sorry, that slot was just taken. Please pick another.", 409);
   const slot = p.slots.id(slotId);
   const fee = slot.minutes === 30 ? p.fee30 : p.fee60;
 
-  const booking = await Booking.create({ candidate: session.id, consultant: consultantId, slotId, start: slot.start, minutes: slot.minutes, feeUSD: fee, status: "Confirmed" });
+  let booking;
+  try {
+    booking = await Booking.create({
+      candidate: session.id, consultant: consultantId, slotId, start: slot.start, minutes: slot.minutes, feeUSD: fee, status: "Confirmed", meetingUrl: p.meetingUrl || "",
+      history: [{ by: session.name, role: "candidate", action: "Booked" }],
+    });
+  } catch (e) {
+    await releaseSlot(consultantId, slotId);
+    throw e;
+  }
 
-  const [cand, cons] = await Promise.all([User.findById(session.id), User.findById(consultantId)]);
-  const whenPK = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", dateStyle: "full", timeStyle: "short" }).format(slot.start);
-  await Message.create([
-    { to: consultantId, fromLabel: "GIC Assist", body: `New ${slot.minutes}-minute session booked by ${cand.name} (${cand.memberId}).` },
-    { to: session.id, fromLabel: "GIC Assist", body: `Your session with ${cons.name} is booked for ${whenPK} (Pakistan time).` },
-  ]);
-  await sendMail({ to: cand.email, ...mails.booking(cand.name, cons.name, whenPK, fee) });
-
+  const [cand, cons] = await Promise.all([User.findById(session.id).lean(), User.findById(consultantId).lean()]);
+  await tellBoth(booking, "Session booked", (when, side) => side === "candidate"
+    ? `Your ${slot.minutes}-minute session with ${cons.name} is booked for ${when}. Fee: USD ${fee}.`
+    : `${cand.name} (${cand.memberId}) booked a ${slot.minutes}-minute session for ${when}. Their profile pack is ready in your queue.${p.meetingUrl ? "" : " Please add a meeting link."}`);
+  await notifyAdmins({ type: "booking", title: "New session booked", body: `${cand.name} with ${cons.name}`, link: "/admin/sessions" });
   return Response.json({ ok: true, id: String(booking._id) });
 });

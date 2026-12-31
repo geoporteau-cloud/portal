@@ -36,6 +36,8 @@ export const GET = route(async (req) => {
         discipline: c.discipline,
         years: c.years,
         bio: c.bio,
+        qualifications: c.qualifications,
+        specialisations: c.specialisations,
         rating: c.rating,
         sessions: c.sessions,
         fee: minutes === 30 ? c.fee30 : c.fee60,

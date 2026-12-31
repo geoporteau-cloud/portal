@@ -38,7 +38,7 @@ export const GET = route(async () => {
     review: profile.review || null,
     scores: { raw: scores.raw, consultant: scores.consultant, verified: scores.verified },
     band: scores.band,
-    scorecard: sc ? { submittedAt: sc.submittedAt, strengths: sc.strengths, gaps: sc.gaps } : null,
+    scorecard: sc ? { submittedAt: sc.submittedAt, strengths: sc.strengths, gaps: sc.gaps, recommendations: sc.recommendations } : null,
     docs: docs.map((d) => ({ id: String(d._id), label: d.label, fileName: d.fileName, status: d.status, checks: d.aiChecks, summary: d.aiCheck?.summary || null, flags: d.aiCheck?.flags || [], checkedAt: d.aiCheck?.ranAt || null })),
     english, technical,
     plan: plan ? { createdAt: plan.createdAt, provisional: plan.provisional, band: plan.band } : null,

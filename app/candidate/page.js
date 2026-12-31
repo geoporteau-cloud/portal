@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, pkTime, initials } from "@/lib/client";
-
+import { api, initials } from "@/lib/client";
+import { inZone } from "@/lib/time";
+import { stagePill } from "@/lib/status";
+import { useMe } from "@/components/AppShell";
+import InternshipConsent from "@/components/InternshipConsent";
 
 function Donut({ value }) {
   const r = 58, C = 2 * Math.PI * r, v = value ?? 0;
@@ -13,12 +16,14 @@ function Donut({ value }) {
         <circle cx="70" cy="70" r={r} fill="none" stroke="var(--soft)" strokeWidth="14" />
         {value != null && <circle cx="70" cy="70" r={r} fill="none" stroke="var(--blue)" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(C * v) / 100} ${C}`} />}
       </svg>
-      <div className="c"><div><b className="num">{value ?? "—"}</b><br /><span>{value != null ? "raw · of 100" : "not yet scored"}</span></div></div>
+      <div className="c"><div><b className="num">{value ?? "—"}</b><br /><span>{value != null ? "AI score · of 100" : "not yet scored"}</span></div></div>
     </div>
   );
 }
 
 export default function Dashboard() {
+  const me = useMe();
+  const tz = me?.timeZone;
   const [data, setData] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [recs, setRecs] = useState([]);
@@ -39,20 +44,21 @@ export default function Dashboard() {
   }, []);
 
   if (!data) return <p className="text-muted">Loading…</p>;
-  const { user, profile, completeness } = data;
+  const { user, profile, completeness, items } = data;
+  const todo = items.filter((i) => !i.done);
   const upcoming = bookings.find((b) => b.status === "Confirmed" && new Date(b.start) > new Date());
   const raw = as?.scores.raw ?? profile?.rawScore ?? null;
   const verified = as?.scores.verified ?? null;
   const consultant = as?.scores.consultant ?? null;
   const aiDone = as ? as.domains.filter((x) => x.ai && x.score != null).length : 0;
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", hour: "numeric", hour12: false }).format(new Date()));
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz || "Asia/Karachi", hour: "numeric", hour12: false }).format(new Date()));
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   const steps = [
     ["Register", "Account created", "done"],
     ["Build profile", `${completeness}% complete`, completeness >= 100 ? "done" : "now"],
     ["AI assessment", raw != null ? `AI score ${raw} / 100` : `${aiDone} of 4 steps`, raw != null ? "done" : "now"],
-    ["Consultation", consultant != null ? "Completed" : upcoming ? pkTime(upcoming.start, { day: "numeric", month: "short" }) + " · booked" : "Not booked", consultant != null ? "done" : upcoming || raw != null ? "now" : "lock"],
+    ["Consultation", consultant != null ? "Completed" : upcoming ? new Intl.DateTimeFormat("en-GB", { timeZone: tz || "Asia/Karachi", day: "numeric", month: "short" }).format(new Date(upcoming.start)) + " · booked" : "Not booked", consultant != null ? "done" : upcoming || raw != null ? "now" : "lock"],
     ["Verified score", verified != null ? `${verified} / 100` : "Pending", verified != null ? "done" : "lock"],
     ["Development plan", as?.plan ? (as.plan.provisional ? "Provisional" : "Ready") : "Not built", as?.plan && !as.plan.provisional ? "done" : raw != null ? "now" : "lock"],
     ["Deployment", pl?.placements.some((x) => x.stage === "Placed") ? "Placed" : pl?.placements.length ? "In progress" : pl?.qualifies ? "Open to you" : "Locked", pl?.placements.some((x) => x.stage === "Placed") ? "done" : pl?.placements.length || pl?.qualifies ? "now" : "lock"],
@@ -83,7 +89,7 @@ export default function Dashboard() {
 
         {completeness < 100 && (
           <div className="notice">
-            Your profile is {completeness}% complete. <Link href="/candidate/profile">Finish your profile and upload documents</Link> so the AI engine can assess you.
+            Your profile is {completeness}% complete. Still needed: {todo.map((i) => i.label).join(", ")}. <Link href="/candidate/profile">Finish your profile</Link>
           </div>
         )}
 
@@ -93,9 +99,9 @@ export default function Dashboard() {
           <h3>Your GIC Competency Index</h3>
           <div className="scores">
             <Donut value={raw} />
-            <div className="stile"><div className="t">Raw score</div><div className="v num">{raw ?? "Pending"}</div><div className="s">AI engine · 40% weighting</div></div>
+            <div className="stile"><div className="t">AI score</div><div className="v num">{raw ?? "Pending"}</div><div className="s">40% of your verified score</div></div>
             <div className="stile"><div className="t">Verified score</div><div className="v num">{verified ?? "Pending"}</div><div className="s">{verified != null ? `${as.band} band · consultant ${consultant} / 100` : "Released once your consultant submits your scorecard"}</div></div>
-            <div className="stile"><div className="t">Ongoing score</div><div className="v num">Locked</div><div className="s">Unlocks once your verified score is released</div></div>
+            <div className="stile"><div className="t">Consultant score</div><div className="v num">{consultant ?? "Pending"}</div><div className="s">60% of your verified score</div></div>
           </div>
         </div>
 
@@ -120,7 +126,7 @@ export default function Dashboard() {
               {upcoming ? (
                 <div className="ccard">
                   <div className="avatar t">{initials(upcoming.consultant.name)}</div>
-                  <div><div className="nm">{upcoming.consultant.name}</div><div className="meta">{pkTime(upcoming.start)} PKT · {upcoming.minutes} min</div></div>
+                  <div><div className="nm">{upcoming.consultant.name}</div><div className="meta">{inZone(upcoming.start, tz)} · {upcoming.minutes} min</div>{upcoming.meetingUrl ? <a href={upcoming.meetingUrl} target="_blank" rel="noreferrer">Join the meeting</a> : <span className="meta">Meeting link not added yet</span>}</div>
                   <span className="pill green">Booked</span>
                 </div>
               ) : recs.length ? (
@@ -153,15 +159,8 @@ export default function Dashboard() {
   );
 }
 
-const stagePill = { Referred: "blue", Interviewing: "blue", Offer: "amber", Placed: "green", "Not placed": "red" };
-
-/* Internship status, and the candidate's choice about sharing their profile with partner institutes. */
+/* Internship status in short. The full page is /candidate/internships. */
 function Internship({ pl, reload }) {
-  const [busy, setBusy] = useState(false);
-  async function consent(agree) {
-    setBusy(true);
-    try { await api("/api/placement/consent", { method: "POST", body: { agree } }); await reload(); } finally { setBusy(false); }
-  }
   return (
     <div className="card">
       <h3>Internships</h3>
@@ -169,13 +168,11 @@ function Internship({ pl, reload }) {
         <div className="ccard" key={p.id}>
           <div className="avatar g">{p.institute[0]}</div>
           <div><div className="nm">{p.institute}</div><div className="meta">{[p.role, p.place].filter(Boolean).join(" · ")}</div></div>
-          <span className={`pill ${stagePill[p.stage] || ""}`}>{p.stage}</span>
+          <span className={`pill ${stagePill(p.stage)}`}>{p.stage}</span>
         </div>
       ))}
-      {pl.qualifies && !pl.consent && <p className="text-[13px] mt-0">Your verified score qualifies you for GIC's internship programme. If you agree, GIC may share your profile and verified score with partner institutes.</p>}
-      {pl.qualifies && (pl.consent
-        ? <p className="text-muted text-[12px] mb-0">You agreed to share your profile with partner institutes. <a href="#" onClick={(e) => { e.preventDefault(); consent(false); }}>Withdraw</a></p>
-        : <button className="btn sm" disabled={busy} onClick={() => consent(true)}>I agree: share my profile</button>)}
+      {pl.qualifies && <InternshipConsent consent={pl.consent} reload={reload} />}
+      <p className="mb-0"><Link href="/candidate/internships">Internship progress and open roles</Link></p>
     </div>
   );
 }

@@ -9,9 +9,9 @@ export default function Privacy() {
       <h3>What we collect</h3>
       <ul>
         <li>Account details: name, email address and password. Passwords are stored only in hashed form.</li>
-        <li>Profile details: discipline, target country, university, graduation year, experience, phone number and academic record.</li>
+        <li>Profile details: discipline, target country, university, graduation year, experience, phone number, LinkedIn address, time zone and academic record.</li>
         <li>Documents you upload, such as transcripts, test results, certificates and your CV.</li>
-        <li>Session bookings and the messages you send through the platform.</li>
+        <li>Session bookings, session feedback, course enrolments, and the messages and files you send through the platform.</li>
         <li>Assessment data: your technical test answers, your English writing, AI document-check results, and the scorecard a consultant completes after your session.</li>
       </ul>
       <h3>Why we use it</h3>
@@ -21,8 +21,8 @@ export default function Privacy() {
       </ul>
       <h3>Who can see it</h3>
       <ul>
-        <li>Your uploaded documents can be opened by you and by authorised GIC staff.</li>
-        <li>A consultant you book can see your name, member ID, discipline, target country, the messages you exchange, and, for the session you booked, your academic record, your documents, your AI assessment results and your CV summary.</li>
+        <li>Your uploaded documents can be opened by you and by authorised GIC staff. A consultant can open them only while they have a confirmed or completed session with you.</li>
+        <li>A consultant you book can see your name, member ID, discipline, target country, the messages you exchange, and, for the session you booked, your academic record, your documents, your LinkedIn address, your AI assessment results and your CV summary.</li>
         <li>Service providers that host the platform, its database and its email process data on GIC&apos;s behalf. They may be located outside your country.</li>
       </ul>
       <h3>AI processing</h3>
@@ -42,6 +42,7 @@ export default function Privacy() {
       <h3>Security and retention</h3>
       <ul>
         <li>Access is restricted by user role. No system can be guaranteed completely secure.</li>
+        <li>When you replace a document, GIC keeps the earlier file and a record of each decision, so the review can be traced.</li>
         <li>We keep your information while your account is active and as long as needed for legal or record-keeping duties.</li>
       </ul>
       <h3>Your choices</h3>

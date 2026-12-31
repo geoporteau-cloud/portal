@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, pkTime } from "@/lib/client";
+import { bandPill, bookingPill, enrolPill, entryPill, integrityHelp, stagePill } from "@/lib/status";
+import { inZone } from "@/lib/time";
+import DocReview from "@/components/DocReview";
 
-const bandPill = { Green: "green", Amber: "amber", Red: "red" };
-const sev = { info: "", review: "amber", serious: "red" };
 
 export default function Member() {
   const { id } = useParams();
@@ -20,6 +21,10 @@ export default function Member() {
     setMsg({ ok: "", err: "" });
     try { await api(`/api/admin/members/${id}`, { method: "PATCH", body }); await load(); setMsg({ ok, err: "" }); } catch (e) { setMsg({ ok: "", err: e.message }); }
   }
+  async function decide(body) {
+    setMsg({ ok: "", err: "" });
+    try { await api("/api/admin/review", { method: "PATCH", body }); await load(); setMsg({ ok: "Saved. The member has been told.", err: "" }); return true; } catch (e) { setMsg({ ok: "", err: e.message }); return false; }
+  }
   if (!d) return <p className={msg.err ? "err" : "text-muted"}>{msg.err || "Loading…"}</p>;
   const { user, profile: p } = d;
 
@@ -27,10 +32,11 @@ export default function Member() {
     <>
       <div className="pagehead">
         <div><div className="eyebrow">Member</div><h1>{user.name}</h1><p>{user.memberId} · {user.email} · joined {pkTime(user.createdAt, { dateStyle: "medium" })}{!user.emailVerified && " · email not verified"}</p></div>
-        <div className="flex items-center gap-2.5"><Link className="btn ghost" href="/admin/members">All members</Link>{d.band && <span className={`pill ${bandPill[d.band]}`}>{d.band} band</span>}</div>
+        <div className="flex items-center gap-2.5"><Link className="btn ghost" href="/admin/members">All members</Link><Link className="btn ghost" href={`/admin/messages?to=${id}`}>Message</Link>{d.band && <span className={`pill ${bandPill(d.band)}`}>{d.band} band</span>}</div>
       </div>
       {msg.err && <p className="err">{msg.err}</p>}
       {msg.ok && <p className="ok">{msg.ok}</p>}
+      {d.duplicates.length > 0 && <div className="notice mb-4"><b>Possible duplicate.</b> Check these records: {d.duplicates.map((x, i) => <span key={i}>{i > 0 && ", "}<Link href={`/admin/members/${x.id}`}>{x.name} ({x.memberId})</Link> {x.why}</span>)}</div>}
       <div className="grid gap-4 grid-cols-1 desk:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">
         <div className="flex flex-col gap-4">
           <div className="card">
@@ -43,33 +49,29 @@ export default function Member() {
             <div className="tablewrap"><table className="table"><thead><tr><th>Domain</th><th>Weight</th><th>AI</th><th>Consultant</th></tr></thead><tbody>
               {d.domains.map((x) => <tr key={x.key}><td>{x.label}{x.note && <div className="text-muted text-[12px]">{x.note}</div>}</td><td className="num">{x.weight}</td><td className="num">{x.ai ? x.score ?? "—" : "n/a"}</td><td className="num">{x.consultant ?? "—"}</td></tr>)}
             </tbody></table></div>
-            {d.scorecards[0] && <div className="notice mt-3 text-[13px]"><b>Latest scorecard notes (private).</b> {d.scorecards[0].notes || "None."}</div>}
+            {d.scorecards[0] && <div className="notice mt-3 text-[13px]">{d.scorecards[0].recommendations && <><b>Consultant recommends.</b> {d.scorecards[0].recommendations}<br /></>}<b>Latest scorecard notes (private).</b> {d.scorecards[0].notes || "None."}</div>}
           </div>
           <div className="card">
-            <h3>Profile</h3>
+            <h3>Profile · {d.completeness}% complete</h3>
+            {d.completeness < 100 && <p className="my-1 text-[13px]"><b>Missing:</b> {d.items.filter((i) => !i.done).map((i) => i.label).join(", ")}</p>}
+            <p className="my-1 text-[13px]">{[p.phone, p.timeZone].filter(Boolean).join(" · ")} {p.linkedin && <a href={p.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}</p>
             <p className="my-1 text-[13px]">{[p.discipline, p.targetCountry, p.university, p.graduationYear, p.experience].filter(Boolean).join(" · ") || "Not filled in"}</p>
             <div className="tablewrap"><table className="table"><thead><tr><th>Stage</th><th>Institution</th><th>Result</th><th>Status</th></tr></thead><tbody>
-              {(p.academics || []).map((a) => <tr key={String(a._id)}><td>{a.stage}</td><td>{a.institution}</td><td>{a.result}</td><td><span className={`pill ${a.status === "Verified" ? "green" : a.status === "Pending" ? "" : "amber"}`}>{a.status}</span></td></tr>)}
+              {(p.academics || []).map((a) => <tr key={String(a._id)}><td>{a.stage}</td><td>{a.institution}</td><td>{a.result}</td><td><span className={`pill ${entryPill(a.status)}`}>{a.status}</span></td></tr>)}
             </tbody></table></div>
-            <p className="text-muted text-[12px] mb-0">Verification is set from the <Link href="/admin/review">Review queue</Link>.</p>
+            <p className="text-muted text-[12px] mb-0">Entries are verified in the <Link href="/admin/review?tab=academics">Review queue</Link>.</p>
           </div>
           <div className="card">
             <h3>Documents</h3>
             {d.docs.length === 0 && <p className="text-muted m-0">None uploaded.</p>}
-            {d.docs.map((x) => (
-              <div key={x.id} className="py-2 border-b border-line last:border-b-0 text-[13px]">
-                <a href={`/api/documents/${x.id}`} target="_blank" rel="noreferrer"><b>{x.label}</b></a> <span className="text-muted">{x.fileName}</span> <span className={`pill ${x.status === "Parsed" ? "green" : x.status === "Flagged" ? "amber" : x.status === "Rejected" ? "red" : ""}`}>{x.status}</span>
-                {x.summary && <div>{x.summary}</div>}
-                {x.flags.map((f, i) => <div key={i}><span className={`pill ${sev[f.severity]}`}>{f.severity}</span> {f.text}</div>)}
-              </div>
-            ))}
+            {d.docs.map((x) => <DocReview key={x.id} d={x} decide={decide} />)}
           </div>
         </div>
         <div className="flex flex-col gap-4">
           <div className="card">
             <h3>Integrity</h3>
             <select className="input" value={p.integrity} onChange={(e) => patch({ integrity: e.target.value }, "Integrity updated.")} aria-label="Integrity status">{["Clear", "Hold", "Flagged"].map((x) => <option key={x}>{x}</option>)}</select>
-            <p className="text-muted text-[12px] mb-0">Flagged forces the Red band and blocks internship referrals.</p>
+            <p className="text-muted text-[12px] mb-0">{integrityHelp[p.integrity]}</p>
           </div>
           <div className="card">
             <h3>Private GIC note</h3>
@@ -79,7 +81,7 @@ export default function Member() {
           </div>
           <div className="card">
             <h3>Sessions</h3>
-            {d.bookings.length === 0 ? <p className="text-muted m-0">No sessions.</p> : d.bookings.map((b) => <div key={b.id} className="text-[13px] py-1">{pkTime(b.start)} · {b.consultant} · {b.minutes} min · <span className="pill">{b.status}</span></div>)}
+            {d.bookings.length === 0 ? <p className="text-muted m-0">No sessions.</p> : d.bookings.map((b) => <div key={b.id} className="text-[13px] py-1">{pkTime(b.start)} · {b.consultant} · {b.minutes} min · <span className={`pill ${bookingPill(b.status)}`}>{b.status}</span></div>)}
           </div>
           <div className="card">
             <h3>Assessment and plan</h3>
@@ -88,9 +90,17 @@ export default function Member() {
             <p className="my-1 text-[13px]">Training plan: {d.plan ? `${d.plan.provisional ? "provisional" : "built"} · ${pkTime(d.plan.createdAt, { dateStyle: "medium" })}` : "none"}</p>
           </div>
           <div className="card">
+            <h3>Courses</h3>
+            {d.enrolments.length === 0 ? <p className="text-muted m-0">None.</p> : d.enrolments.map((e) => <div key={e.id} className="text-[13px] py-1">{e.title} · {e.progress}% · <span className={`pill ${enrolPill(e.status)}`}>{e.status}</span></div>)}
+          </div>
+          <div className="card">
             <h3>Internships</h3>
-            {d.placements.length === 0 ? <p className="text-muted m-0">None.</p> : d.placements.map((x) => <div key={x.id} className="text-[13px] py-1">{x.institute} · <span className="pill blue">{x.stage}</span></div>)}
+            {d.placements.length === 0 ? <p className="text-muted m-0">None.</p> : d.placements.map((x) => <div key={x.id} className="text-[13px] py-1">{x.institute} · <span className={`pill ${stagePill(x.stage)}`}>{x.stage}</span></div>)}
             <p className="text-muted text-[12px] mb-0 mt-2">{p.placementConsentAt ? "Agreed to share profile with institutes." : "Has not agreed to share profile with institutes."}</p>
+          </div>
+          <div className="card">
+            <h3>Activity history</h3>
+            <div className="max-h-96 overflow-y-auto">{d.activity.map((a, i) => <div key={i} className="py-1.5 border-b border-line last:border-b-0 text-[12px]"><b>{a.text}</b>{a.note && `: ${a.note}`}<div className="text-muted">{inZone(a.at)} · {a.by}</div></div>)}</div>
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { checkDocument } from "@/lib/engine";
 import { needConsent, guarded } from "@/lib/assessment";
 import { MAX_DOC_CHECKS } from "@/lib/options";
 import { tooMany, hit } from "@/lib/rateLimit";
+import { notifyAdmins } from "@/lib/notify";
 
 /* Runs the AI document check on one of the candidate's own documents. */
 export const POST = route(async (_req, { params }) => {
@@ -17,7 +18,7 @@ export const POST = route(async (_req, { params }) => {
   if (!doc) return bad("Document not found.", 404);
   const noConsent = await needConsent(session.id);
   if (noConsent) return noConsent;
-  if (doc.status === "Flagged") return bad("This document is with GIC for review.");
+  if (!["Uploaded", "Parsed", "Verified"].includes(doc.status)) return bad("This document is with GIC, or needs a new upload from you, before it can be checked.");
   if (doc.aiChecks >= MAX_DOC_CHECKS) return bad("This document has reached its check limit.");
   if (tooMany(`aidoc:${session.id}`, 20)) return bad("Too many checks. Please try again later.", 429);
   hit(`aidoc:${session.id}`);
@@ -25,10 +26,14 @@ export const POST = route(async (_req, { params }) => {
   return guarded(async () => {
     const [user, profile] = await Promise.all([User.findById(session.id).lean(), CandidateProfile.findOne({ user: session.id }).lean()]);
     const { status, check } = await checkDocument({ doc, user, profile });
-    doc.status = status;
-    doc.aiCheck = check;
-    doc.aiChecks += 1;
-    await doc.save();
-    return Response.json({ status, check });
+    // Saved only if the file and its status are still the ones that were checked. A decision by a person is never overwritten.
+    const next = doc.status === "Verified" ? "Verified" : status;
+    const r = await Doc.updateOne(
+      { _id: doc._id, status: doc.status, storageKey: doc.storageKey },
+      { $set: { status: next, aiCheck: check }, $inc: { aiChecks: 1 }, $push: { history: { by: "AI engine", role: "ai", action: next === "Flagged" ? "Raised points for review" : "Checked" } } }
+    );
+    if (!r.matchedCount) return bad("This document changed while it was being checked. Please try again.", 409);
+    if (next === "Flagged") await notifyAdmins({ type: "document", title: "A document needs a closer look", body: `${user.name} (${user.memberId}): ${doc.label}`, link: "/admin/review" });
+    return Response.json({ status: next, check });
   });
 });

@@ -49,6 +49,7 @@ export default function Plan() {
             </div>
           ))}
           <div className="grid gap-4 grid-cols-1 mob:grid-cols-2">
+            <div className="card"><h3>Courses for these gaps</h3><p className="m-0 text-[13px]">GIC courses matched to your lowest domains are on the <Link href="/candidate/courses">Courses page</Link>.</p></div>
             <div className="card"><h3>Milestones</h3>{c.milestones.map((m, i) => <div key={i} className="flex gap-3 py-1.5 border-b border-line last:border-b-0 text-[13px]"><b className="num w-16 shrink-0">Week {m.week}</b><span>{m.goal}</span></div>)}</div>
             <div className="card"><h3>{plan.content.countryNotes ? "Registration and pathway" : "Pathway"}</h3><p className="mt-0 text-[13px]">{c.countryNotes}</p><p className="mb-0"><b>Your next step:</b> {c.nextStep}</p></div>
           </div>

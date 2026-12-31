@@ -42,7 +42,16 @@ export const POST = route(async (req) => {
   if (body.action === "start") {
     if (!profile.discipline) return bad("Choose your discipline in your profile first.");
     const active = await TechnicalTest.findOne({ user: session.id, status: "active" });
-    if (active) return Response.json({ question: publicItem(active) });
+    if (active) {
+      const waiting = publicItem(active);
+      if (waiting) return Response.json({ question: waiting });
+      // The last answer was saved but the next question could not be created (AI outage). Carry on from there.
+      return guarded(async () => {
+        await addQuestion(active, profile);
+        await active.save();
+        return Response.json({ question: publicItem(active) });
+      });
+    }
     const done = await TechnicalTest.findOne({ user: session.id, status: "completed" }).sort({ completedAt: -1 });
     if (done && addDays(done.completedAt, TEST_COOLDOWN_DAYS) > new Date()) return bad(`You can retake the test after ${addDays(done.completedAt, TEST_COOLDOWN_DAYS).toDateString()}.`);
     return guarded(async () => {

@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api } from "@/lib/client";
+import { Fragment, useEffect, useState } from "react";
+import Link from "next/link";
+import { api, pkTime } from "@/lib/client";
+import { ZONES } from "@/lib/time";
 import { COUNTRIES, CONSULTANT_STATUSES } from "@/lib/options";
 
-const ZONES = ["Australia/Melbourne", "Australia/Sydney", "Australia/Perth", "Australia/Brisbane", "Pacific/Auckland", "Europe/London", "America/Toronto", "America/Edmonton", "America/New_York", "America/Los_Angeles", "Asia/Dubai"];
 const statusPill = { Calibrated: "green", Watch: "amber", Recalibrate: "red", Verifying: "blue" };
-const blank = { name: "", email: "", title: "", credential: "", city: "", country: COUNTRIES[0], timeZone: ZONES[0], discipline: "", years: 0, fee60: 100, fee30: 50 };
+const blank = { name: "", email: "", title: "", credential: "", city: "", country: COUNTRIES[0], timeZone: "Australia/Melbourne", discipline: "", years: 0, fee60: 100, fee30: 50 };
 
 export default function Panel() {
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
+  const [open, setOpen] = useState(null);
   const [msg, setMsg] = useState({ ok: "", err: "" });
   const load = () => api("/api/admin/consultants").then(setData).catch((e) => setMsg({ ok: "", err: e.message }));
   useEffect(() => { load(); }, []);
@@ -57,26 +59,31 @@ export default function Panel() {
       <div className="card">
         <div className="tablewrap">
           <table className="table">
-            <thead><tr><th>Consultant</th><th>Status</th><th>Listed</th><th>Fees (60 / 30)</th><th>Slots · upcoming</th><th>Scorecards</th><th title="Average of the consultant's score minus the AI score, in points out of 100">Gap vs AI</th><th></th></tr></thead>
+            <thead><tr><th>Consultant</th><th>Status</th><th>Listed</th><th>Fees (60 / 30)</th><th>Open slots</th><th>Upcoming</th><th>Scorecards</th><th title="Average of the consultant's score minus the AI score, in points out of 100">Gap vs AI</th><th></th></tr></thead>
             <tbody>
-              {!data ? <tr><td colSpan={8} className="text-muted">Loading…</td></tr> : data.consultants.length === 0 ? <tr><td colSpan={8} className="text-muted">No consultants yet.</td></tr> : data.consultants.map((c) => (
-                <tr key={c.id}>
+              {!data ? <tr><td colSpan={9} className="text-muted">Loading…</td></tr> : data.consultants.length === 0 ? <tr><td colSpan={9} className="text-muted">No consultants yet.</td></tr> : data.consultants.map((c) => (
+                <Fragment key={c.id}>
+                <tr>
                   <td><b>{c.title} {c.name}</b>{c.credential && `, ${c.credential}`}<div className="text-muted text-[12px]">{[c.discipline, c.city, c.country].filter(Boolean).join(" · ")} · {c.email}</div></td>
                   <td><select className="input w-auto" value={c.status} onChange={(e) => patch(c.id, { status: e.target.value })} aria-label={`Status for ${c.name}`}>{CONSULTANT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
                   <td><input type="checkbox" checked={c.listed} onChange={(e) => patch(c.id, { listed: e.target.checked })} aria-label={`Listed: ${c.name}`} /></td>
                   <td className="num whitespace-nowrap">
                     <input className="input w-16 inline-block" type="number" defaultValue={c.fee60} onBlur={(e) => Number(e.target.value) !== c.fee60 && patch(c.id, { fee60: Number(e.target.value) })} aria-label="Fee 60" /> / <input className="input w-16 inline-block" type="number" defaultValue={c.fee30} onBlur={(e) => Number(e.target.value) !== c.fee30 && patch(c.id, { fee30: Number(e.target.value) })} aria-label="Fee 30" />
                   </td>
-                  <td className="num">{c.openSlots} · {c.upcoming}</td>
-                  <td className="num">{c.scorecards}{c.avgScore != null && <span className="text-muted"> · avg {c.avgScore}</span>}</td>
-                  <td className="num">{c.gapVsAI == null ? "—" : <span className={`pill ${c.suggestReview ? "amber" : ""}`}>{c.gapVsAI > 0 ? "+" : ""}{c.gapVsAI}</span>}{c.suggestReview && <div className="text-[11px] text-amber">Consider recalibrating</div>}</td>
+                  <td className="num">{c.openSlots}{c.nextSlot && <div className="text-muted text-[12px]">next {pkTime(c.nextSlot, { day: "numeric", month: "short" })}</div>}</td>
+                  <td className="num">{c.upcoming}</td>
+                  <td className="num">{c.scorecards}{c.avgScore != null && <span className="text-muted"> · avg {c.avgScore}</span>}{c.due > 0 && <div><span className="pill amber">{c.due} due</span></div>}</td>
+                  <td className="num">{c.gapVsAI == null ? "—" : <span className={`pill ${c.suggestReview ? "amber" : ""}`}>{c.gapVsAI > 0 ? "+" : ""}{c.gapVsAI}</span>}{c.suggestReview && <div className="text-[11px] text-amber">Consider recalibrating</div>}{c.pairs.length > 0 && <div><button className="btn ghost sm mt-1" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? "Hide" : "Compare"}</button></div>}</td>
                   <td><button className="btn ghost sm" onClick={() => patch(c.id, { resendInvite: true }, "Invite sent again.")}>Resend invite</button></td>
                 </tr>
+                {open === c.id && <tr><td colSpan={9} className="bg-soft text-[13px]">{c.pairs.map((x, i) => <div key={i} className="py-0.5"><Link href={`/admin/members/${x.id}`}>{x.name}</Link>: AI {x.ai}, consultant {x.consultant}, gap <b>{x.gap > 0 ? "+" : ""}{x.gap}</b></div>)}</td></tr>}
+                </Fragment>
               ))}
             </tbody>
           </table>
         </div>
         <p className="text-muted text-[12px] mb-0 mt-3">Gap vs AI is the average of (consultant score − AI score) over their scorecards. A large, steady gap (more than {data?.warnAt ?? 12} points over at least 3 candidates) suggests the consultant scores harder or easier than the standard. A Verifying consultant can't be listed.</p>
+        <p className="text-muted text-[12px] mb-0"><b>How a large gap is reviewed.</b> 1. Open Compare and read the scorecards with the biggest gaps. 2. Set the status to Watch while you check. 3. If the consultant is off the standard, set Recalibrate, go through the rubric with them and take them off the list if needed. 4. Set Calibrated again when it is resolved. Every status change is in the activity log. Scores already released are not changed.</p>
       </div>
     </>
   );
